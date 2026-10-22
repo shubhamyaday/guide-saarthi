@@ -1,0 +1,209 @@
+{
+  "app_name": "Saarthi",
+  "personality": "6 Glass / Luxe DARK (Customized)",
+  "personality_one_liner": "A cinematic, premium, and trustworthy spiritual marketplace bathed in deep indigo and celestial gold.",
+  "color": {
+    "surface": "#140D2E",
+    "onSurface": "#FFF8EB",
+    "surfaceSecondary": "#211D2B",
+    "onSurfaceSecondary": "#F6EFDF",
+    "surfaceTertiary": "#2a1f4c",
+    "onSurfaceTertiary": "#FFF8EB",
+    "surfaceInverse": "#FFF8EB",
+    "onSurfaceInverse": "#140D2E",
+    "brand": "#38216B",
+    "onBrand": "#FFF8EB",
+    "brandPrimary": "#D9A441",
+    "onBrandPrimary": "#140D2E",
+    "brandSecondary": "#FFE6A0",
+    "onBrandSecondary": "#140D2E",
+    "brandTertiary": "#8C5728",
+    "onBrandTertiary": "#FFF8EB",
+    "success": "#27966B",
+    "onSuccess": "#FFF8EB",
+    "warning": "#D9A441",
+    "onWarning": "#140D2E",
+    "error": "#D94B4B",
+    "onError": "#FFF8EB",
+    "info": "#B9A2E8",
+    "onInfo": "#140D2E",
+    "border": "#2a1f4c",
+    "borderStrong": "#D9A441",
+    "divider": "#211D2B",
+    "muted": "#9892A6"
+  },
+  "typography": {
+    "displayFontFamily": "Playfair Display",
+    "textFontFamily": "DM Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous magazine-like vertical breathing room with cinematic composition. Cards never flush to screen edges, minimum `md` margin.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": 0,
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Use as default for all elevated surfaces (tab bars, floating CTAs, hero cards, bottom sheets).",
+      "Pair blur with a translucent tinted base (≥75% of surface) underneath to guarantee foreground contrast.",
+      "Use for sticky headers over scrolling feeds."
+    ],
+    "dont's": [
+      "Never blur form fields, body text regions, or the entire screen canvas.",
+      "Do not skip the tinted underlay—bare blur creates muddy text readability."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Unified Login",
+      "purpose": "Seamless, atmospheric entry point for Customers, Experts, and Admins.",
+      "states": {
+        "loading": "Subtle gold celestial spinner center screen.",
+        "empty": "N/A",
+        "error": "Glass inline toast at the top with #D94B4B border."
+      },
+      "layout": "Deep indigo celestial background image with a vertical gradient scrim (transparent to #140D2E). Logo centered. A floating glass card holds input fields (solid surfaceTertiary inputs) and a full-width metallic gold pill button."
+    },
+    {
+      "name": "Customer Registration",
+      "purpose": "Collect birth details (DOB, time, place, sex) elegantly without overwhelming the user.",
+      "states": {
+        "loading": "Gold spinner inside the active CTA.",
+        "empty": "N/A",
+        "error": "Field-level red text below inputs."
+      },
+      "layout": "Stepped form or clean scrolling view. Labels above inputs (DM Sans, base size). 'Unknown Time' and 'Decline to State' as subtle toggle chips or ghost buttons below their respective fields."
+    },
+    {
+      "name": "Customer Home",
+      "purpose": "Discover categories and available experts in a personalized, premium dashboard.",
+      "states": {
+        "loading": "Skeleton UI matching the card dimensions with a subtle shimmer over surfaceSecondary.",
+        "empty": "Illustration of an empty starlit sky + 'No experts available right now' + 'Explore Categories' CTA.",
+        "error": "Error message in muted text with a gold 'Retry' button."
+      },
+      "layout": "Header features a personalized greeting ('Welcome, Seeker') over a celestial/starry abstract hero image. Top horizontal scroll for Category Shortcuts (Astrology, Tarot, etc.) using tinted icon containers. Main feed contains horizontal scrolling sections: 'Available Now' (glass profile cards) and 'Popular Services'. Cards have subtle gradient background over surfaceSecondary."
+    },
+    {
+      "name": "Category / Expert List",
+      "purpose": "Filter and select an expert for a specific spiritual service.",
+      "states": {
+        "loading": "Skeleton list items.",
+        "empty": "Text: 'No experts found matching your criteria.'",
+        "error": "Gold 'Retry' CTA."
+      },
+      "layout": "Sticky glass header with a pinned filter row (Availability, Price). The list uses vertical profile cards containing expert avatar (left), name + title (Playfair), and tags (languages/price). Bottom CTA pinned if required."
+    },
+    {
+      "name": "Expert Profile",
+      "purpose": "Build trust, view service offerings, and book a consultation.",
+      "states": {
+        "loading": "Skeleton UI over the header and list.",
+        "empty": "N/A",
+        "error": "Error toast."
+      },
+      "layout": "Cover image (spiritual/abstract) with gradient scrim down to surface. Overlaid with expert's real portrait avatar, name, and specialization tags. Tabbed navigation below header (About, Services). Sticky bottom metallic gold 'Book Consult' CTA inside a glass container spanning the safe area."
+    },
+    {
+      "name": "Expert Dashboard & Manager",
+      "purpose": "Allow experts to manage their profile, availability, and services.",
+      "states": {
+        "loading": "Centered spinner.",
+        "empty": "Illustration for 'No services added yet' with 'Create Service' primary CTA.",
+        "error": "Retry block."
+      },
+      "layout": "Dark-first utility focus. Large, easily tappable toggle for 'Online/Offline' status at the top. Stacked list of services with edit/archive icons. Clean, high-contrast rows separated by divider."
+    },
+    {
+      "name": "Admin Dashboard",
+      "purpose": "High-level overview and moderation of experts and categories.",
+      "states": {
+        "loading": "Skeleton tables.",
+        "empty": "Illustration for 'No pending approvals'.",
+        "error": "Retry block."
+      },
+      "layout": "Data-heavy but cinematic. Grid of KPI cards at top (Total Experts, Pending). Stacked list below for pending approvals. Uses solid surfaceSecondary cards with clear Accept/Reject actions."
+    }
+  ],
+  "images": {
+    "logo": {
+      "url": "/app/frontend/assets/images/logo.png",
+      "alt": "Saarthi Logo - Krishna guiding Arjuna in golden chariot"
+    },
+    "hero_celestial_bg": {
+      "url": "https://images.pexels.com/photos/35442167/pexels-photo-35442167.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Mesmerizing dark night sky featuring stars and celestial shapes"
+    },
+    "category_astrology": {
+      "url": "https://images.pexels.com/photos/7222056/pexels-photo-7222056.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Astrology chart and zodiac symbols"
+    },
+    "category_tarot": {
+      "url": "https://images.pexels.com/photos/36116207/pexels-photo-36116207.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Hands holding tarot cards over vibrant fabric"
+    },
+    "category_vastu": {
+      "url": "https://images.pexels.com/photos/6615086/pexels-photo-6615086.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Compass on architectural blueprints"
+    },
+    "category_pandit": {
+      "url": "https://images.pexels.com/photos/13405691/pexels-photo-13405691.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Hindu priest performing a sacred fire ritual"
+    },
+    "category_counselling": {
+      "url": "https://images.pexels.com/photos/14797778/pexels-photo-14797778.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Friendly conversation and therapy meeting"
+    },
+    "expert_avatar_1": {
+      "url": "https://images.pexels.com/photos/16580522/pexels-photo-16580522.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Elderly spiritual sadhu with religious markings"
+    },
+    "expert_avatar_2": {
+      "url": "https://images.pexels.com/photos/7179791/pexels-photo-7179791.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Woman engaged in tarot reading with candlelight"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly adhere to the dark-only theme using the provided user palette. Deep Indigo (#140D2E) and Royal Purple (#38216B) must form the canvas and tinted bases, with Metallic Gold (#D9A441) reserved for primary CTAs and active states.",
+    "Use Playfair Display for headings and DM Sans for body copy. Size creates hierarchy, cap font-weight at 500.",
+    "Every time text sits over an image (e.g., hero background or profile covers), you MUST implement a gradient scrim (transparent -> #140D2E at the bottom 40%). This guarantees contrast.",
+    "No fake ratings or review sections should be implemented in the expert profile. Focus strictly on About, Services, Languages, and Specializations.",
+    "Ensure 'Book Consult' / Primary CTAs on scrollable screens are wrapped in a sticky glass container pinned to the bottom above the safe area.",
+    "In the Customer Registration screen, the 'unknown time' and 'decline to state' options should be elegant ghost pills or toggles below their primary inputs.",
+    "Implement an absolute ban on emoji usage throughout the system UI.",
+    "Do not use generic avatars. I have provided fallback images for categories and expert avatars (`expert_avatar_1` and `expert_avatar_2`) to create a premium feel."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "summary": "Full first-pass test of Saarthi MVP (backend + frontend). Backend: 27/27 pytest cases pass covering auth (register/login/me/change-password), customer profile persistence, admin-create-expert temp-password + forced change flow, expert profile ignoring privileged fields, service CRUD gating on approval, marketplace visibility and filters (q/category/language/max_price/available), RBAC (401 unauth, 403 wrong role), register-with-role=admin stays customer, no email leak in public expert/service endpoints, suspended-account login blocked and token invalidated, admin reset-password invalidates old password/token, support settings reflected on public endpoint. Frontend (390x844 mobile viewport): login screen loads; admin/expert/customer logins route to /overview, /dashboard, /home respectively; unauthenticated /overview redirects to /login; customer typing /overview or /admin/create-expert is redirected to /home; forgot-password screen loads and after admin saves support phone+whatsapp+hours it shows WhatsApp and Call buttons; register flow with 'I don't know my birth time' toggle completes and routes to /home; customer edits profile (full name) via Edit button, change persists after logout + relogin; account screen shows 'Member since' and 'Last updated ... IST' timestamps; admin create-expert produces temp password modal with 'Copy credentials'/'Done' and the one-time password visible. One non-blocking React Native deprecation warning observed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "pointerEvents prop", "issue": "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents'. Triggered on admin/support and register screens. Reference: likely in /app/frontend/src/components (Field/BirthDetailsForm or ui.tsx). Replace prop with style.pointerEvents to avoid future RN breakage."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saarthi_api.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Low) Replace deprecated prop `pointerEvents` with `style={{ pointerEvents: ... }}` in UI components to silence RN warning."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 1015 lines – consider splitting into routers (auth, customer, expert, admin, marketplace) for maintainability (file-size rule).",
+    "Object-storage calls (init_storage / put_object / get_object) use blocking `requests` wrapped in run_in_threadpool; expert_photo GET on hot path – fine for MVP but add caching headers already present. OK.",
+    "`admin_feature_service` reuses AvailabilityIn (available_now field) for featured flag – semantically confusing; consider dedicated model.",
+    "`list_experts` / `list_services` / `home` require any authenticated user (good). Verified public expert/service responses do NOT include email or password_hash.",
+    "No rate limiting on /auth/login or /auth/register – acceptable for MVP but note for production."
+  ],
+  "updated_files": [
+    "/app/backend/tests/__init__.py (new)",
+    "/app/backend/tests/conftest.py (new)",
+    "/app/backend/tests/test_saarthi_api.py (new)"
+  ],
+  "success_rate": {"backend": "100% (27/27)", "frontend": "100% of critical flows exercised"},
+  "seed_data_creation": "Backend tests create TEST_* prefixed users (customers, experts) and one TEST_CAT_* category per run; admin support settings were updated to +919999900003/+919999900004 (Mon-Sun 9-9 IST) during UI test. One extra expert account (test_expert_987b52@example.com) created via admin UI with temp password Saaq4Mz7GUBUC#9 – not confirmed/approved, safe to ignore or clean up. Existing test credentials (admin, guru1, cust1) were NOT altered.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend regression tests live at /app/backend/tests/test_saarthi_api.py – run `cd /app/backend && pytest tests/test_saarthi_api.py -n 0 -v`. Tests tolerate email case normalisation; use `unique_email()` helper. If seeded guru1 is removed/un-approved, the marketplace tests may need an alternate approved expert. Note that admin support-settings UI test mutates /admin/settings – reset to desired values after each run if idempotency matters.",
+  "rca_of_issue": "No bugs found during this test iteration."
+}
