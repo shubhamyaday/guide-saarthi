@@ -20,6 +20,7 @@ const LINKS = [
   { href: "/admin/commerce", icon: "trending-up-outline", title: "Commission, plans & session billing", caption: "Standard commission, Zero Commission plans, call/chat rules" },
   { href: "/admin/promotions", icon: "megaphone-outline", title: "Visibility products", caption: "Promotion prices, durations, eligibility, inventory" },
   { href: "/admin/payouts", icon: "cash-outline", title: "Expert payouts", caption: "Payout queue, settlement records, export" },
+  { href: "/admin/reconciliation", icon: "calculator-outline", title: "Reconciliation report", caption: "Payments, ledger, commission, earnings and payouts cross-checks" },
   { href: "/sessions", icon: "call-outline", title: "Sessions", caption: "Call & chat history and billing reconciliation" },
   { href: "/admin/audit", icon: "shield-outline", title: "Audit log", caption: "Important financial changes by admins" },
 ] as const;

@@ -1,0 +1,55 @@
+{
+  "summary": "Phase 5 final audit done. New suite /app/backend/tests/test_saarthi_phase5.py: 28/28 PASSED serial (~17s). Verified end-to-end: (1) RINGING — customer POST /api/sessions {kind:voice|chat} appears on expert /api/sessions?scope=open as status='ringing' within one poll; customer cancel/expert reject/expert accept all transition the state and remove it from the open list; customer scope=open only ever shows their own sessions (ringer never fires for customer). (2) AGORA RTC — Agora creds configured; /api/sessions/{id}/rtc-token returns 200 {app_id, channel, uid, token} for the expert and the customer on an active voice session; 403 on ringing/ended sessions; 403 for admin; unknown session id -> 404. (3) CHAT RBAC — admin (non-participant) GET /api/conversations/{cid}/messages -> 404; unknown conversation -> 404. (4) RECONCILIATION — GET /api/admin/reconciliation (admin only, customer=403) returns customer_payments/wallet/service_charges/revenue/experts/checks[]; all 6 checks ok=True. Re-checked after the full ringing+accept+end lifecycle: still all ok=True. (5) ZERO COMMISSION exact durations — inserted plan_subscriptions of 24/72/120/168h; at activated_at+hours-1s commission_for returns {rate:0, basis:'zero_commission_plan'}; at exactly expires_at returns {rate:standard=20, basis:'standard'}. (6) activate_plan_purchase idempotent — called twice with same payment id -> exactly 1 subscription (payment_id unique index). (7) Earning commission snapshot — PUT /api/admin/commerce standard=30 does not clobber an existing earning's commission.rate=20 (snapshot preserved). (8) SECURITY — login rate limit returns 429 after 20 wrong attempts for a throwaway email (confirmed functional); customer/expert get 403/404 on /admin/* (reconciliation, commerce, audit, metrics, experts); PUT /api/admin/experts {verified:true} -> 400 'Use the verification review'; /admin/verification-docs for non-admin -> 404; /auth/me role stays 'customer' (no escalation); /public/experts response contains no customer birth fields; grep of 5 common endpoints (admin reconciliation/commerce/metrics + public/experts/home) contains none of AGORA_APP_CERTIFICATE, RAZORPAY_KEY_SECRET, JWT_SECRET, RAZORPAY_WEBHOOK_SECRET. Frontend smoke @390x844: admin login -> /overview (6 experts, 4 live services, pending card), /admin/reconciliation renders testID=recon-checks with 6 x testID=recon-check-ok and 0 diffs, dates are IST ('22 Oct 2026, 10:03 PM IST'). Full regression serial encountered 7 Phase-3 stale-assertion failures (Agora creds are NOW set, so /rtc-token no longer 503 and GET /admin/commerce.agora_configured is True — those tests still expect the pre-Phase-5 'Agora creds absent' environment); plus 1 phase-3 chat test flake due to cumulative /auth/register IP rate limit after many Phase 3 registrations. These are TEST STALENESS, not product bugs.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/sessions/{id}/rtc-token", "issue": "Phase 3 tests still assert 503 (Agora not configured); credentials now set — assertions must be updated. Not a product defect."},
+      {"endpoint": "/api/admin/commerce", "issue": "Phase 3 test_get_admin asserts agora_configured is False — now True. Update expectation."},
+      {"endpoint": "/api/auth/register", "issue": "IP rate limit (10/hour) is correct, but Phase 3 suite burns through it; recommend module-scoped reuse or raising to 15/hour for test environments only."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Login screen inputs", "issue": "<input> for email and password lack data-testid (testID prop). Playwright has to fall back to placeholder selectors.", "testID": "login-email, login-password, login-submit", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Carryover warning: 'shadow* style props are deprecated. Use boxShadow.' Reference: /app/frontend/src/components/ui.tsx — non-blocking, open since iter_3."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saarthi_phase5.py",
+    "/app/test_reports/pytest/phase5_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Add testID to the auth/login TextInputs and Sign-in button so Playwright smoke can select them directly.",
+    "(LOW) Update Phase 3 assertions that assumed Agora was absent (test_rtc_token_503_no_agora, test_get_admin.agora_configured) — Agora is configured in Phase 5.",
+    "(LOW) Phase 3 chat/registration tests burn through the 10/hour register-per-IP limit when run back-to-back with Phase 5. Either space them, reuse accounts, or bump the register limit for the test IP.",
+    "(LOW) Replace deprecated RN-Web shadow* style props with boxShadow in /app/frontend/src/components/ui.tsx (open since iter_3)."
+  ],
+  "critical_code_review_comments": [
+    "sessions.py:258 /rtc-token — correctly 403s for admin, 403s unless status=='active' and kind=='voice'; token has 3600s TTL; uid=1 for customer, 2 for expert — matches web client expectations.",
+    "sessions.py:188 /sessions?scope=open filters to {status:{$in:[ringing,active]}} AND user scoping (expert sees only their own, customer sees only their own, admin sees all). Correct for the ringer which polls as expert.",
+    "IncomingRinger.tsx:34 — ringing filter uses s.status==='ringing' so active sessions do NOT retrigger the ring; isRinging effect pauses the player as soon as the list clears (accept/decline/cancel/timeout); vibration is skipped on web (Platform.OS!=='web').",
+    "IncomingRinger.tsx:71 — hides when pathname===/session/{id} but keeps playing until the session is accepted; the session screen itself triggers accept and navigates in act('accept'). Correct spec match.",
+    "finance.commission_for() uses activated_at<=at<expires_at — exclusive upper bound ensures expiry transitions at exact second. Verified by test 24/72/120/168h.",
+    "server.py:493 login rate_limit(login:{email}, 20, 900) + login-ip 300/900 — enforces per-email cap; test with throwaway email confirms 429 response.",
+    "growth.py:1283 reconciliation builds all 6 checks from derived aggregates; current data all ok=True both before and after a session lifecycle.",
+    "server.py:923 PUT /admin/experts: if 'verified' in body -> 400 'Use the verification review…' — forces proper audit trail."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_saarthi_phase5.py (new, 28 tests)",
+    "/app/test_reports/pytest/phase5_results.xml (new)",
+    "/app/test_reports/iteration_6.json (new)"
+  ],
+  "success_rate": {
+    "backend": "28/28 (100%) Phase 5 serial; Phase 3 has 7 stale assertions due to Agora now configured (test code issue, not product)",
+    "frontend": "Admin login + /admin/reconciliation smoke verified; recon-checks shows 6/6 Matches on-screen; IST dates confirmed"
+  },
+  "seed_data_creation": "Phase 5 test cleanup: no persistent artefacts. All TEST_ZC_*, TEST_IDEMPAY_*, TEST_EARN_* records are deleted at end of the async test. Any lingering open sessions on cust1 are cancelled by the module fixture. Standard commission is restored to its original value. Payout settings untouched (hold_days left at prior overridden value — see iter_5 note).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run Phase 5 only: `cd /app && python -m pytest backend/tests/test_saarthi_phase5.py -v -o addopts='' -p no:xdist`. Takes ~17s. The suite installs pytest-asyncio but ultimately uses asyncio.run(_run()) around a SINGLE async block (test_async_block_zc_idempotent_snapshot) to keep one Motor connection pool — avoids 'Event loop is closed' when invoked across multiple async tests. Agora credentials are now live in backend/.env (AGORA_APP_ID / AGORA_APP_CERTIFICATE) — Phase 3 asserts that pre-dated them (test_rtc_token_503_no_agora, test_get_admin.agora_configured) are now stale and must be updated. The login rate limit is 20 wrong attempts per email per 15min; test_login_rate_limit_hits_429 uses a throwaway ratelimit+<rand>@x.com so test accounts are never locked. LIVE Razorpay keys: only /order endpoints were exercised; webhook/settle paths exercised purely in-process. Frontend login inputs still lack testID — Playwright had to use placeholder selectors.",
+  "rca_of_issue": "N/A — no production bug found. All Phase 5 scope (ringing, rtc token, chat RBAC, reconciliation, zero commission exact durations, idempotent plan activation, commission snapshot preservation, admin RBAC, login rate limit, secret-leak scan) passed. Reported minor issues are either test-maintenance tasks (stale Agora assertions) or small UX improvements (missing testIDs on login form, deprecated shadow* styles)."
+}

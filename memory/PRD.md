@@ -61,3 +61,12 @@ Build Saarthi MVP: mobile-first multi-category expert marketplace (Astrology, Ta
 - Frontend: /growth, /verification, /earnings, /payouts, /admin/{home-screen,home-preview,promotions,verifications,verification/[id],payouts,payout/[id],support-cases,search}; overview metrics; banner carousel + dynamic sections; category Sponsored row.
 - Tests: backend 99/99 (phases 1–4) serial; frontend testIDs verified (iteration_5).
 - Not verified: real Razorpay payment/webhook for promotions (LIVE keys), real Agora calls/chat, push delivery of notifications.
+
+## Phase 5 (Prompt 5 of 5) — Audit, ringing, Agora, reconciliation — agent-tested
+- Agora creds configured (backend/.env AGORA_APP_ID / AGORA_APP_CERTIFICATE); rtc-token works for active voice participants.
+- Voice audio: web via agora-rtc-sdk-ng (src/voice/useAgoraVoice.web.ts), native via react-native-agora (src/voice/useAgoraVoice.ts, needs dev/prod build; mic permission flow + Open Settings). app.json mic permissions added.
+- Global expert IncomingRinger (src/components/IncomingRinger.tsx): looping ring sound + vibration + Accept/Decline modal for call AND chat; stops on accept/decline/customer cancel/timeout (verified in browser).
+- Security: Mongo fixed-window rate limits (login 20/email/15min + 300/IP, register 30/IP/hour, change-password 10/15min).
+- GET /api/admin/reconciliation + /admin/reconciliation screen: 6 ledger cross-checks, all matching on test data.
+- Tests: phase5 28/28; phase3 stale "no Agora" assertions updated.
+- Pending real-world validation: two-device Agora call, Razorpay sandbox payments/webhooks (keys are LIVE), push for background ringing (not built — ringing works only while app is open).

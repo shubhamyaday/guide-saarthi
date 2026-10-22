@@ -1,7 +1,7 @@
 """Saarthi Phase 3 backend tests: live sessions (voice/chat), billing, chat messages, plans, commerce admin.
 
 LIVE Razorpay keys — only order creation is exercised, never a real payment.
-Agora creds absent — /rtc-token must 503. Billing is exercised via chat sessions (fast billing_start).
+Agora creds configured — /rtc-token returns a token for active voice participants. Billing is exercised via chat sessions (fast billing_start).
 """
 import os
 import sys
@@ -92,7 +92,7 @@ class TestCommerceAdmin:
         assert "settings" in d
         for k in ("standard_commission_percent", "min_start_minutes", "ring_timeout_seconds"):
             assert k in d["settings"]
-        assert d["agora_configured"] is False
+        assert d["agora_configured"] is True
 
     def test_put_admin(self, sess, admin_tok):
         r = sess.get(f"{API}/admin/commerce", headers=_h(admin_tok))
@@ -220,7 +220,7 @@ class TestSessionLifecycle:
                       json={"expert_id": expert["id"], "kind": "voice", "client_request_id": _crid()})
         assert r.status_code == 402
 
-    def test_rtc_token_503_no_agora(self, sess, admin_tok, expert):
+    def test_rtc_token_for_participant(self, sess, admin_tok, expert):
         email, tok, user = _register_customer(sess, "p3rtc")
         _fund(sess, admin_tok, email, 500000)
         r = sess.post(f"{API}/sessions", headers=_h(tok),
@@ -229,7 +229,8 @@ class TestSessionLifecycle:
         a = sess.post(f"{API}/sessions/{sid}/action", headers=_h(expert["token"]), json={"action": "accept"})
         assert a.status_code == 200
         tr = sess.get(f"{API}/sessions/{sid}/rtc-token", headers=_h(tok))
-        assert tr.status_code == 503
+        assert tr.status_code == 200
+        assert {"app_id", "channel", "uid", "token"} <= set(tr.json())
         # cleanup
         sess.post(f"{API}/sessions/{sid}/action", headers=_h(tok), json={"action": "end"})
 

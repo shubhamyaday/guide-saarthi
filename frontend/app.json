@@ -11,10 +11,13 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.emergent.guidesaarthi.rj9axa",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Choose a profile photo for your expert profile"
+        "NSPhotoLibraryUsageDescription": "Choose a profile photo for your expert profile",
+        "NSMicrophoneUsageDescription": "Talk with your expert during voice calls",
+        "UIBackgroundModes": ["audio"]
       }
     },
     "android": {
+      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS", "android.permission.VIBRATE"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/logo.png",
         "backgroundColor": "#FFF8EA"
@@ -51,7 +54,8 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true

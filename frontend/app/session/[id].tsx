@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FlatList, StyleSheet, TextInput, View } from "react-native";
+import { FlatList, Linking, Platform, StyleSheet, TextInput, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
@@ -14,6 +14,7 @@ import { useToast } from "@/src/toast";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 import { Guard } from "@/src/components/Guard";
 import { Badge, Button, Card, IconButton, LoadingView, ScreenHeader, Sheet, Field, Txt } from "@/src/components/ui";
+import { useAgoraVoice } from "@/src/voice/useAgoraVoice";
 
 const END_LABEL: Record<string, string> = {
   rejected: "Declined by expert", cancelled: "Cancelled", missed: "No answer", ended: "Session ended", billing_failed: "Billing needs review",
@@ -60,7 +61,8 @@ function SessionScreen() {
     enabled: !!s?.conversation_id && s.kind === "chat",
     refetchInterval: open ? 2500 : false,
   });
-  const rtc = useQuery({ queryKey: ["rtc", id], queryFn: () => api(`/sessions/${id}/rtc-token`), enabled: s?.kind === "voice" && s?.status === "active", retry: false });
+  const rtc = useQuery({ queryKey: ["rtc", id], queryFn: () => api(`/sessions/${id}/rtc-token`), enabled: s?.kind === "voice" && s?.status === "active", retry: false, staleTime: 50 * 60 * 1000 });
+  const voice = useAgoraVoice(s?.kind === "voice" && s?.status === "active" && rtc.data ? rtc.data : null, muted);
 
   const act = async (action: string) => {
     setBusy(true);
@@ -149,8 +151,16 @@ function SessionScreen() {
           {s.warn && <Badge label={`Low balance · ${mmss(s.remaining)} left`} tone="error" testID="call-low-balance" />}
           {s.status === "active" && rtc.isError && (
             <Txt variant="caption" color="#F4C45E" style={{ textAlign: "center" }} testID="call-audio-unavailable">
-              Audio not connected: {(rtc.error as any)?.message}. Voice audio needs Agora credentials and an installed app build.
+              Audio not connected: {(rtc.error as any)?.message}
             </Txt>
+          )}
+          {s.status === "active" && rtc.data && (
+            <Txt variant="caption" color={voice.state === "connected" ? "#9FE0B5" : "#F4C45E"} style={{ textAlign: "center" }} testID="call-audio-state">
+              {voice.state === "connected" ? (voice.remote ? "Audio connected" : "Audio connected · waiting for the other side") : voice.state === "reconnecting" ? "Reconnecting audio…" : voice.state === "connecting" ? "Connecting audio…" : voice.error || "Audio idle"}
+            </Txt>
+          )}
+          {voice.state === "permission" && Platform.OS !== "web" && (
+            <Button testID="call-open-settings" title="Open Settings" small variant="ghost" onPress={() => Linking.openSettings()} />
           )}
         </View>
         {ended ? <View style={{ padding: spacing.lg }}>{receipt}</View> : (

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, Depends, HTTPException, UploadFile, File, Query, Header
+from fastapi import FastAPI, APIRouter, Depends, HTTPException, UploadFile, File, Query, Header, Request
 from fastapi.responses import Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -447,8 +447,30 @@ async def public_experts_bundle():
 # ---------------------------------------------------------------------------
 # Auth routes
 # ---------------------------------------------------------------------------
+async def rate_limit(key: str, limit: int, window_s: int):
+    """Fixed-window limiter stored in Mongo (works across workers)."""
+    now = datetime.now(timezone.utc)
+    win = int(now.timestamp()) // window_s
+    from pymongo import ReturnDocument
+    from pymongo.errors import DuplicateKeyError
+    for _ in range(2):
+        try:
+            doc = await db.rate_limits.find_one_and_update({"key": key, "win": win}, {"$inc": {"n": 1}, "$setOnInsert": {"at": now}},
+                                                           upsert=True, return_document=ReturnDocument.AFTER)
+            break
+        except DuplicateKeyError:
+            continue
+    if doc["n"] > limit:
+        raise HTTPException(429, "Too many attempts. Please wait a few minutes and try again.")
+
+
+def client_ip(request: Request) -> str:
+    return (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else "?")
+
+
 @api.post("/auth/register")
-async def register(body: RegisterIn):
+async def register(body: RegisterIn, request: Request):
+    await rate_limit(f"reg:{client_ip(request)}", 30, 3600)
     email = body.email.lower()
     if await db.users.find_one({"email": email}):
         raise HTTPException(409, "An account with this email already exists")
@@ -467,7 +489,9 @@ async def register(body: RegisterIn):
 
 
 @api.post("/auth/login")
-async def login(body: LoginIn):
+async def login(body: LoginIn, request: Request):
+    await rate_limit(f"login:{body.email.lower()}", 20, 900)
+    await rate_limit(f"login-ip:{client_ip(request)}", 300, 900)
     u = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
     ok = verify_pw(body.password, u["password_hash"] if u else DUMMY_HASH)
     if not u or not ok:
@@ -485,6 +509,7 @@ async def me(u: dict = Depends(current_user_any)):
 
 @api.post("/auth/change-password")
 async def change_password(body: ChangePasswordIn, u: dict = Depends(current_user_any)):
+    await rate_limit(f"pw:{u['id']}", 10, 900)
     if not verify_pw(body.current_password, u["password_hash"]):
         raise HTTPException(400, "Current password is incorrect")
     if body.current_password == body.new_password:
@@ -1055,6 +1080,8 @@ async def startup():
     await db.customer_profiles.create_index("user_id", unique=True)
     await db.services.create_index("id", unique=True)
     await db.categories.create_index("slug", unique=True)
+    await db.rate_limits.create_index([("key", 1), ("win", 1)], unique=True)
+    await db.rate_limits.create_index("at", expireAfterSeconds=7200)
     email = os.environ["ADMIN_EMAIL"].lower()
     if not await db.users.find_one({"email": email}):
         await db.users.insert_one({"id": new_id(), "email": email, "password_hash": hash_pw(os.environ["ADMIN_PASSWORD"]),

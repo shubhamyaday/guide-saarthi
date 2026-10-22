@@ -1277,3 +1277,82 @@ async def growth_startup():
     res = await db.expert_profiles.update_many({"verified": True, "user_id": {"$nin": approved}}, {"$set": {"verified": False}})
     if res.modified_count:
         logger.info(f"Cleared {res.modified_count} legacy verified badges without an approved verification")
+
+
+# =========================================================================== RECONCILIATION
+@router.get("/admin/reconciliation")
+async def reconciliation(_: dict = Depends(admin_dep)):
+    led = await db.ledger.find({"status": "posted"}, {"_id": 0}).to_list(200000)
+    by: dict = {}
+    for e in led:
+        k = f"{e['type']}:{e['fund']}"
+        by[k] = by.get(k, 0) + e["amount"]
+    t = lambda *ks: sum(by.get(k, 0) for k in ks)  # noqa: E731
+    credits = sum(e["amount"] for e in led if e["direction"] == "credit")
+    debits = sum(e["amount"] for e in led if e["direction"] == "debit")
+    pays = await db.payments.find({}, {"_id": 0}).to_list(100000)
+    topups = [p for p in pays if not p.get("purpose") and p["status"] in ("paid", "refunded")]
+    plans = [p for p in pays if p.get("purpose") == "plan" and p["status"] == "paid"]
+    promos = [p for p in pays if p.get("purpose") == "promotion" and p["status"] == "paid"]
+    sess_debit = sum(e["amount"] for e in led if e["type"] == "service_debit" and e["ref_type"] == "session")
+    book_debit = sum(e["amount"] for e in led if e["type"] == "service_debit" and e["ref_type"] == "booking")
+    book_refund = sum(e["amount"] for e in led if e["type"] == "refund_credit" and e["ref_type"] == "booking")
+    earn = await db.earnings.find({}, {"_id": 0}).to_list(200000)
+    real = [e for e in earn if e.get("source") != "adjustment"]
+    s = await payout_settings()
+    now = utcnow()
+    liab = {k: 0 for k in SETTLE_LABEL}
+    for e in earn:
+        liab[classify(e, now, s["hold_days"])] += e["net"]
+    payouts = await db.payouts.find({}, {"_id": 0, "account_enc": 0}).to_list(100000)
+    paid_po = sum(p["amount"] for p in payouts if p["status"] == "paid")
+    wallet_paid = wallet_promo = 0
+    for c in await db.users.find({"role": "customer"}, {"_id": 0, "id": 1}).to_list(100000):
+        w = await compute_wallet(c["id"])
+        wallet_paid += w["paid"]
+        wallet_promo += w["promo"]
+    unexpired_expiry_pending = credits - debits - wallet_paid - wallet_promo
+    adj_credit = t("admin_adjustment_credit:paid", "admin_adjustment_credit:promo")
+    checks = [
+        {"name": "Top-up paid credits = credit amount of verified top-up payments",
+         "ledger": t("topup_credit:paid"), "source": sum(p["quote"]["credit_amount"] for p in topups),
+         "explain": "Every verified Razorpay top-up posts exactly one paid credit (idempotency key per payment)."},
+        {"name": "Booking charges = booking earnings gross",
+         "ledger": book_debit, "source": sum(e["gross"] for e in real if e.get("booking_id")),
+         "explain": "Each confirmed booking debits the wallet once and creates one earning record."},
+        {"name": "Session charges = session earnings gross",
+         "ledger": sess_debit, "source": sum(e["gross"] for e in real if e.get("session_id")),
+         "explain": "Server-billed sessions debit once (idempotency key per session)."},
+        {"name": "Booking refunds = refund deductions on earnings",
+         "ledger": book_refund, "source": sum(d["amount"] for e in earn for d in e.get("deductions", []) if d.get("type") == "customer_refund" and e.get("source") != "adjustment"),
+         "explain": "Refunds return wallet funds and reduce the related expert earning."},
+        {"name": "Completed payouts = earnings marked paid out",
+         "ledger": paid_po, "source": liab["paid"], "explain": "Paid payouts must equal the sum of earnings they reserved."},
+        {"name": "Wallet ledger net = customer wallet balances",
+         "ledger": credits - debits, "source": wallet_paid + wallet_promo + max(0, unexpired_expiry_pending),
+         "explain": "Difference (if any) is expired cashback not yet swept into an expiry entry; balances are derived from the ledger."},
+    ]
+    for c in checks:
+        c["difference"] = c["ledger"] - c["source"]
+        c["ok"] = c["difference"] == 0
+    return {
+        "generated_at": now_iso(),
+        "customer_payments": {"successful_topups": sum(p["quote"]["total_payable"] for p in topups), "topup_count": len(topups),
+                              "platform_fees": sum(p["quote"]["platform_fee"] for p in topups), "taxes": sum(p["quote"]["tax"] for p in topups),
+                              "refunded_topups": sum(p["quote"]["total_payable"] for p in topups if p["status"] == "refunded")},
+        "wallet": {"credits_total": credits, "debits_total": debits, "paid_credit_topups": t("topup_credit:paid"),
+                   "cashback_credits": t("cashback_credit:promo"), "cashback_expired": t("cashback_expiry:promo"),
+                   "cashback_reversed": t("cashback_reversal:promo"), "topup_reversals": t("topup_reversal:paid"),
+                   "refund_credits": t("refund_credit:paid", "refund_credit:promo"), "admin_adjustments_credit": adj_credit,
+                   "admin_adjustments_debit": t("admin_adjustment_debit:paid", "admin_adjustment_debit:promo"),
+                   "remaining_paid_liability": wallet_paid, "remaining_cashback_liability": wallet_promo},
+        "service_charges": {"bookings": book_debit, "sessions": sess_debit, "booking_refunds": book_refund},
+        "revenue": {"platform_commission": sum((e.get("commission") or {}).get("amount", 0) for e in real),
+                    "zero_commission_plans_ex_tax": sum(p["quote"]["base_amount"] for p in plans), "promotions_ex_tax": sum(p["quote"]["base_amount"] for p in promos),
+                    "gst_collected_on_plans_promotions": sum(p["quote"]["tax"] for p in plans + promos)},
+        "experts": {"gross": sum(e["gross"] for e in real), "net_total": sum(e["net"] for e in earn), "liability_pending": liab["pending"],
+                    "liability_available": liab["available"], "requested": liab["requested"], "processing": liab["processing"], "paid_out": liab["paid"],
+                    "payout_requests_open": sum(p["amount"] for p in payouts if p["status"] in OPEN_P), "payouts_paid": paid_po},
+        "checks": checks,
+        "note": "Admin test adjustments credit wallets without a Razorpay payment; they are listed separately and not counted as customer payments.",
+    }

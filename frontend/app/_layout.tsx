@@ -11,6 +11,7 @@ import { ErrorBoundary } from "@/src/components/error-boundary";
 import { queryClient } from "@/src/query-client";
 import { AuthProvider } from "@/src/auth";
 import { ToastProvider } from "@/src/toast";
+import { IncomingRinger } from "@/src/components/IncomingRinger";
 import { colors } from "@/src/theme";
 
 LogBox.ignoreAllLogs(true);
@@ -31,6 +32,7 @@ export default function RootLayout() {
                 <ToastProvider>
                   <StatusBar style="dark" />
                   <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+                  <IncomingRinger />
                 </ToastProvider>
               </AuthProvider>
             </KeyboardProvider>
