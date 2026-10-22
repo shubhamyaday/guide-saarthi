@@ -5,17 +5,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/src/api";
 import { formatIST } from "@/src/format";
-import { usesNativeTabs } from "@/src/navigation";
 import { queryClient } from "@/src/query-client";
 import { useToast } from "@/src/toast";
 import { colors, spacing } from "@/src/theme";
 import { TempPasswordSheet } from "@/src/components/TempPasswordSheet";
-import { Button, Card, EmptyState, ErrorView, Field, LoadingView, Sheet, StatusBadge, Txt } from "@/src/components/ui";
+import { Button, Card, EmptyState, ErrorView, Field, LoadingView, ScreenHeader, Sheet, StatusBadge, Txt } from "@/src/components/ui";
 
 export default function Customers() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const bottomChrome = usesNativeTabs ? insets.bottom : 0;
+  const bottomChrome = insets.bottom;
   const [q, setQ] = useState("");
   const list = useQuery({ queryKey: ["admin-customers", q], queryFn: () => api<any[]>(`/admin/customers?q=${encodeURIComponent(q)}`) });
   const [temp, setTemp] = useState<{ email: string; password: string } | null>(null);
@@ -52,8 +51,8 @@ export default function Customers() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Txt variant="title">Customers</Txt>
+      <ScreenHeader title="Customers" />
+      <View style={[styles.header, { paddingTop: spacing.md }]}>
         <Field testID="customers-search-input" placeholder="Search name or email" value={q} onChangeText={setQ} autoCapitalize="none" />
         <Txt variant="caption">Birth details are private to each customer and not shown here.</Txt>
       </View>

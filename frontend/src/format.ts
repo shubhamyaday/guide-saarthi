@@ -80,6 +80,38 @@ export function formatINR(n?: number | null) {
   return `₹${rest ? rest + "," : ""}${last3}${dec ? "." + dec : ""}`;
 }
 
+export function formatPaise(p?: number | null) {
+  if (p === null || p === undefined) return "";
+  return formatINR(Math.round(p) / 100);
+}
+
+export const BOOKING_STATUS: Record<string, { label: string; tone: "gold" | "success" | "error" | "neutral" | "info" }> = {
+  pending_payment: { label: "Pending payment", tone: "gold" },
+  confirmed: { label: "Confirmed", tone: "info" },
+  accepted: { label: "Accepted", tone: "success" },
+  in_progress: { label: "In progress", tone: "info" },
+  completed: { label: "Completed", tone: "success" },
+  cancellation_requested: { label: "Cancellation requested", tone: "gold" },
+  cancelled: { label: "Cancelled", tone: "error" },
+  rejected: { label: "Rejected", tone: "error" },
+  refunded: { label: "Refunded", tone: "neutral" },
+};
+
+export const PAYMENT_STATUS: Record<string, string> = {
+  created: "Awaiting payment",
+  pending: "Pending confirmation",
+  paid: "Paid",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+  partially_refunded: "Partially refunded",
+  refund_processing: "Refund processing",
+};
+
+export function newRequestId() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function priceLabel(s: { price: number; service_type: string }) {
   return `${formatINR(s.price)}${serviceTypeInfo(s.service_type).perMinute ? "/min" : ""}`;
 }

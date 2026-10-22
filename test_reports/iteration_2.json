@@ -1,0 +1,35 @@
+{
+  "summary": "Saarthi Phase 2 (wallet, packs, Razorpay LIVE top-ups, bookings, admin finance) tested end-to-end. Backend: 24/24 new pytest cases in /app/backend/tests/test_saarthi_phase2.py PASS (admin GET/PUT finance settings & restore, Razorpay-status returns mode=live, pack CRUD + reorder + eligibility hiding for selected/new_customers/one-time + quote math, order creation returns real Razorpay order_id and is idempotent by client_request_id, second pending one-time order -> 409, GET /wallet/orders/{id} stays non-paid, /payments/verify bad signature -> 400 & no credit, webhook bad signature 400 & duplicate event_id -> duplicate:true, client-event cancelled -> no credit, admin adjust credit/debit/idempotent, debit beyond balance -> 402, derived balance split updates after adjust, digital-service booking debits promo-first + idempotent by crid + insufficient balance 402 with zero debit, concurrent 4 bookings -> 1x200 + 3x402, customer cancel-before-accept -> full refund_credit back to wallet, RBAC customer->admin 403, cross-customer booking 404, customer cannot call expert actions 403). Prior Phase 1 suite (27 tests) remains green. Frontend (390x844): customer login + /home + Wallet tab -> balance split (₹40 paid / ₹0 promo + spending-order note) + 'Starter 500' pack with Recommended + One-time offer + Review & pay CTA + TEST Regular 500 pack visible, Bookings tab shows Scheduled & Kundli bookings with status chips (Confirmed/Cancelled) and IST timestamps. Admin login + Finance tab shows 'Configured · LIVE' Razorpay badge, masked key rzp_live_••••S1K5, webhook URL, 'LIVE keys are active — payments charge real money' warning, and sub-sections for Recharge packs & offers / Fees, tax & policies / Payments / Wallet ledger / Bookings. Successful Razorpay capture crediting is UNTESTED by design (live keys). Deprecated packages check: no expo-av/expo-barcode-scanner/expo-background-fetch imports found in app/finance.py/finance.tsx.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saarthi_phase2.py",
+    "/app/backend/tests/test_saarthi_api.py",
+    "/app/test_reports/pytest/phase2_results.xml"
+  ],
+  "action_items": [
+    "(Low) Add data-testid to login-email / login-password / login-submit on /login screen — currently only placeholder-based selectors work (not Phase-2 critical but blocks future automation).",
+    "(Info) Successful Razorpay payment capture + wallet credit cannot be exercised while LIVE keys are configured. In staging, switch to rzp_test keys and run an additional test that completes checkout to verify settle_payment path (settles paid credit, applies cashback, increments pack_redemptions)."
+  ],
+  "critical_code_review_comments": [
+    "finance.py is 1045 lines — same guidance as server.py: split into routers (wallet, payments, bookings, admin_finance) after Phase 2 stabilises.",
+    "settle_payment grants cashback only when claim_redemption succeeds — note that the quoted cashback_amount shown to users at order-creation time is not re-evaluated against the actual settlement redemption state (minor race if total_limit is reached between quote and capture; user receives 'Cashback not applied' note which is acceptable UX).",
+    "razorpay_webhook deletes the dedupe row on HTTPException from confirm_with_razorpay to allow Razorpay retry — good; the current implementation re-raises after delete, which returns 502 to Razorpay. Verified via bad-signature + dupe tests.",
+    "finance_startup declares earnings unique index on booking_id — correct, prevents double-earning rows on retried bookings.",
+    "quote_pack uses int(round(...)) in paise — base math verified: 50000 base + 0 fee + 18% of fee(=0) + 10% of credit 50000 = ₹500 payable + ₹50 cashback (matches UI 'Pay ₹500 / +₹50 cashback')."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_saarthi_phase2.py (new, 24 tests)"
+  ],
+  "success_rate": {"backend": "100% (24/24 Phase 2 + 27/27 Phase 1 = 51/51)", "frontend": "100% of critical Phase 2 flows exercised"},
+  "seed_data_creation": "Phase 2 tests create TEST_* customers and TEST Regular 500 / TEST OneTime 100 / TEST NewOnly packs (left active in DB; harmless, user-facing names clearly prefixed). Admin finance settings are reset to defaults (fee_type=none, promo_max=100) at end of TestFinanceSettings.test_put_settings_persists. Multiple LIVE Razorpay orders in 'created' state remain in db.payments (never paid); they do not charge money and expire per Razorpay's TTL.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run both suites serially: `cd /app/backend && python -m pytest tests/test_saarthi_api.py tests/test_saarthi_phase2.py -n 0 -v`. Phase 2 fixtures use module scope so classes share one fresh customer; some pack-eligibility tests depend on the 'TEST Regular 500' pack created by TestPacks fixtures running first (keep class order intact). Razorpay webhook secret is read from /app/backend/.env via _env() helper (os.environ may be stripped in subprocess). The '--dist loadscope' pytest.ini addopts splits classes across 2 workers; the shared fixture state across classes breaks under xdist, so always pass -n 0 for Phase 2.",
+  "rca_of_issue": "No product bugs found. During test authoring, 5 initial failures were test-harness only: (a) xdist loadscope split class fixtures across workers (fixed with -n 0), (b) register payload used 1-char full_name/birthplace violating min_length=2 (fixed), (c) AdjustIn.amount schema max is 10M paise so 99,999,999 triggered 422 instead of 402 (fixed by using 10000000). After fixes, 24/24 PASS."
+}

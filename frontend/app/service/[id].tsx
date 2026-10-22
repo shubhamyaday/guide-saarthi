@@ -10,11 +10,13 @@ import { durationLabel, priceLabel, serviceTypeInfo } from "@/src/format";
 import { colors, spacing } from "@/src/theme";
 import { PublicService } from "@/src/components/cards";
 import { Guard } from "@/src/components/Guard";
-import { Avatar, Badge, Card, EmptyState, ErrorView, InfoRow, LoadingView, ScreenHeader, Txt, VerifiedBadge } from "@/src/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorView, InfoRow, LoadingView, ScreenHeader, Txt, VerifiedBadge } from "@/src/components/ui";
+import { useAuth } from "@/src/auth";
 
 function ServiceDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const q = useQuery({ queryKey: ["service", id], queryFn: () => api<PublicService>(`/public/services/${id}`) });
   const s = q.data;
@@ -88,11 +90,17 @@ function ServiceDetail() {
               </Txt>
             </View>
           </ScrollView>
-          <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]} testID="service-booking-coming-soon">
-            <Ionicons name="hourglass-outline" size={20} color={colors.brandPrimary} />
-            <Txt variant="body" style={{ flex: 1 }}>
-              Booking and payments are coming soon.
-            </Txt>
+          <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]} testID="service-booking-bar">
+            {["scheduled", "digital", "other"].includes(s!.service_type) && user?.role === "customer" ? (
+              <Button testID="service-book-button" title={`Book · ${priceLabel(s!)}`} style={{ flex: 1 }} onPress={() => router.push(`/book/${s!.id}`)} />
+            ) : (
+              <>
+                <Ionicons name="hourglass-outline" size={20} color={colors.brandPrimary} />
+                <Txt variant="body" style={{ flex: 1 }}>
+                  {user?.role === "customer" ? "Live per-minute calls and chats open in the next update." : "Only customers can book services."}
+                </Txt>
+              </>
+            )}
           </View>
         </>
       )}

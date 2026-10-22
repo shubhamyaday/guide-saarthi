@@ -8,19 +8,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/src/api";
 import { useAuth } from "@/src/auth";
 import { dobFromApi, dobToApi, formatDob, formatIST, formatTime12, SEX_OPTIONS } from "@/src/format";
-import { usesNativeTabs } from "@/src/navigation";
 import { queryClient } from "@/src/query-client";
 import { useToast } from "@/src/toast";
 import { colors, spacing } from "@/src/theme";
 import { BirthDetailsForm, BirthValues, emptyBirth, validateBirth } from "@/src/components/BirthDetailsForm";
-import { Avatar, Button, Card, ErrorView, InfoRow, LoadingView, Txt } from "@/src/components/ui";
+import { Guard } from "@/src/components/Guard";
+import { Avatar, Button, Card, ErrorView, InfoRow, LoadingView, ScreenHeader, Txt } from "@/src/components/ui";
 
-export default function Account() {
+function Account() {
   const { user, signOut } = useAuth();
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const bottomChrome = usesNativeTabs ? insets.bottom : 0;
+  const bottomChrome = insets.bottom;
   const q = useQuery({ queryKey: ["customer-profile"], queryFn: () => api("/customer/profile") });
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<BirthValues>(emptyBirth());
@@ -70,9 +70,7 @@ export default function Account() {
   const p = q.data;
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Txt variant="title">My profile</Txt>
-      </View>
+      <ScreenHeader title="My profile" testID="account-header" />
       {q.isLoading ? (
         <LoadingView />
       ) : q.isError ? (
@@ -152,3 +150,11 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   privacy: { backgroundColor: colors.purpleSoft, padding: spacing.md, borderRadius: 12 },
 });
+
+export default function Page() {
+  return (
+    <Guard roles={["customer"]}>
+      <Account />
+    </Guard>
+  );
+}

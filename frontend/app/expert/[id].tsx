@@ -107,7 +107,7 @@ function ExpertProfile() {
           <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]} testID="expert-booking-coming-soon">
             <Ionicons name="hourglass-outline" size={20} color={colors.brandPrimary} />
             <Txt variant="body" style={{ flex: 1 }}>
-              Calls, chats and bookings are opening soon. You can explore services in the meantime.
+              Open a service to book it with your wallet. Live per-minute calls and chats open in the next update.
             </Txt>
           </View>
         </>

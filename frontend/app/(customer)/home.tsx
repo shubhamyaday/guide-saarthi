@@ -45,6 +45,9 @@ export default function HomeScreen() {
               Find your guide. Find your way.
             </Txt>
           </View>
+          <Pressable testID="home-account-button" onPress={() => router.push("/account")} hitSlop={8}>
+            <Ionicons name="person-circle-outline" size={34} color={colors.brandPrimary} />
+          </Pressable>
         </View>
         <Pressable testID="home-search-bar" onPress={() => router.push("/explore")} style={styles.search}>
           <Ionicons name="search" size={18} color={colors.muted} />

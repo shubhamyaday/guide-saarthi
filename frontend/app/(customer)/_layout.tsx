@@ -8,7 +8,8 @@ export default function CustomerLayout() {
         tabs={[
           { name: "home", label: "Home", icon: "home-outline", sf: "house.fill" },
           { name: "explore", label: "Explore", icon: "search-outline", sf: "magnifyingglass" },
-          { name: "account", label: "Profile", icon: "person-circle-outline", sf: "person.crop.circle" },
+          { name: "bookings", label: "Bookings", icon: "calendar-outline", sf: "calendar" },
+          { name: "wallet", label: "Wallet", icon: "wallet-outline", sf: "creditcard.fill" },
         ]}
       />
     </Guard>

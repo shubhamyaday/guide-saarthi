@@ -59,7 +59,7 @@ export default function Overview() {
           refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={sum.isRefetching} onRefresh={() => (sum.refetch(), pending.refetch())} />}
         >
           <View style={styles.grid}>
-            <Kpi testID="kpi-customers" label="Customers" value={s.customers} icon="person-outline" onPress={() => router.push("/customers")} />
+            <Kpi testID="kpi-customers" label="Customers" value={s.customers} icon="person-outline" onPress={() => router.push("/admin/customers")} />
             <Kpi testID="kpi-experts" label="Experts" value={s.experts} icon="people-outline" onPress={() => router.push("/experts")} />
             <Kpi testID="kpi-pending" label="Pending" value={s.expert_status.pending} icon="hourglass-outline" onPress={() => router.push({ pathname: "/experts", params: { status: "pending" } })} />
             <Kpi testID="kpi-approved" label="Approved" value={s.expert_status.approved} icon="checkmark-circle-outline" onPress={() => router.push({ pathname: "/experts", params: { status: "approved" } })} />

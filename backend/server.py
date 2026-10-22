@@ -248,6 +248,23 @@ class ExpertProfileIn(BaseModel):
     chat_enabled: bool = False
     available_now: bool = False
     availability_notes: str = Field(default="", max_length=300)
+    booking_days: List[int] = Field(default_factory=list)  # 0=Mon..6=Sun (IST)
+    booking_start: str = Field(default="10:00")
+    booking_end: str = Field(default="18:00")
+
+    @field_validator("booking_days")
+    @classmethod
+    def days(cls, v):
+        if any(d < 0 or d > 6 for d in v):
+            raise ValueError("Invalid booking day")
+        return sorted(set(v))
+
+    @field_validator("booking_start", "booking_end")
+    @classmethod
+    def hhmm(cls, v):
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
+            raise ValueError("Booking hours must be HH:MM")
+        return v
 
     @field_validator("languages", "specializations")
     @classmethod
@@ -489,6 +506,7 @@ async def update_customer_profile(body: CustomerDetails, u: dict = Depends(requi
 # ---------------------------------------------------------------------------
 EXPERT_PRIVATE_FIELDS = ["user_id", "full_name", "title", "bio", "languages", "years_experience", "specializations",
                          "categories", "location", "call_enabled", "chat_enabled", "available_now", "availability_notes",
+                         "booking_days", "booking_start", "booking_end",
                          "status", "verified", "featured", "photo_version", "profile_submitted_at", "updated_at", "created_at"]
 
 
@@ -1011,7 +1029,11 @@ async def startup():
         logger.error(f"Storage init failed: {e}")
 
 
+from finance import router as finance_router, finance_startup  # noqa: E402
+
 app.include_router(api)
+app.include_router(finance_router)
+app.add_event_handler("startup", finance_startup)
 app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 

@@ -21,3 +21,14 @@ Build Saarthi MVP: mobile-first multi-category expert marketplace (Astrology, Ta
 - P0 (next phases): bookings, payments/wallet, Agora calls, chat sessions, customer consent-based sharing of birth details
 - P1: rate limiting on login, audit log for admin actions, expert verification document uploads (private), reviews (real only)
 - P2: commission plans, promotions, admin-controlled home banners
+
+## Phase 2 — Wallet, Razorpay, Bookings, Ledger (2026-10-22)
+- backend/finance.py: integer-paise ledger (balance derived by replay; promo lots FIFO by expiry; cashback first, capped by setting), per-customer wallet lock, idempotent entries (unique idem_key)
+- Razorpay: server-created orders, hosted checkout page (/api/payments/checkout/{id}?t=jwt) shown in WebView on native or a new tab on web, signature check + server-side fetch/capture, plus status reconciliation and signed, deduplicated webhooks. Admin top-up refunds go through the Razorpay refund API.
+- Packs: admin CRUD/reorder, cashback, one-time offers, eligibility, per-customer/total limits enforced with atomic counters, fee/tax default or per pack
+- Bookings: digital/scheduled/other; 30-min slot locks prevent double booking; status workflow; refunds to wallet; admin resolve; preliminary earnings records
+- Admin Finance tab: Razorpay status, packs, fee/tax/policy settings, payments, ledger + adjustments, bookings, customers, audit log
+- Tested: 24/24 phase-2 backend tests + UI flows (iteration_2). NOT tested: a successful real payment capture (keys are LIVE)
+## Backlog next
+- P0: Prompt 3 — Agora voice and chat sessions with per-minute billing
+- P1: switch to rzp_test keys for staging; commission/Zero Commission plans; payouts

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 
 import { API_URL, api, getToken, mediaUrl } from "@/src/api";
+import { maskTime } from "@/src/format";
 import { usesNativeTabs } from "@/src/navigation";
 import { queryClient } from "@/src/query-client";
 import { useToast } from "@/src/toast";
@@ -30,6 +31,9 @@ type Form = {
   chat_enabled: boolean;
   available_now: boolean;
   availability_notes: string;
+  booking_days: number[];
+  booking_start: string;
+  booking_end: string;
 };
 
 export default function MyProfile() {
@@ -60,6 +64,9 @@ export default function MyProfile() {
         chat_enabled: !!p.chat_enabled,
         available_now: !!p.available_now,
         availability_notes: p.availability_notes ?? "",
+        booking_days: p.booking_days ?? [],
+        booking_start: p.booking_start ?? "10:00",
+        booking_end: p.booking_end ?? "18:00",
       });
     }
   }, [prof.data, form]);
@@ -109,6 +116,8 @@ export default function MyProfile() {
     const yrs = Number(form.years_experience);
     if (!Number.isInteger(yrs) || yrs < 0 || yrs > 80) e.years_experience = "Enter whole years between 0 and 80";
     if (form.categories.length === 0) e.categories = "Choose at least one category";
+    const tm = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (!tm.test(form.booking_start) || !tm.test(form.booking_end) || form.booking_start >= form.booking_end) e.booking_start = "Enter valid hours, start before end";
     setErrors(e);
     if (Object.keys(e).length) {
       toast("Please fix the highlighted fields", "error");
@@ -212,6 +221,25 @@ export default function MyProfile() {
             <ToggleRow testID="expert-call-enabled-toggle" label="Accept voice calls" caption="Rates come from your per-minute voice services" value={form.call_enabled} onChange={(v) => set({ call_enabled: v })} />
             <ToggleRow testID="expert-chat-enabled-toggle" label="Accept chats" caption="Rates come from your per-minute chat services" value={form.chat_enabled} onChange={(v) => set({ chat_enabled: v })} />
             <Field testID="expert-availability-notes-input" label="Usual availability" placeholder="e.g. Mon–Sat, 10 AM – 6 PM IST" value={form.availability_notes} onChangeText={(v) => set({ availability_notes: v })} maxLength={300} />
+          </Card>
+
+          <Card testID="expert-booking-hours">
+            <Txt variant="h2">Booking hours (IST)</Txt>
+            <Txt variant="caption">Customers can book scheduled consultations in these hours. Booked slots are blocked automatically.</Txt>
+            <ChipWrap>
+              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => {
+                const on = form.booking_days.includes(i);
+                return <Chip key={d} testID={`expert-booking-day-${i}`} label={d} selected={on} onPress={() => set({ booking_days: on ? form.booking_days.filter((x) => x !== i) : [...form.booking_days, i] })} />;
+              })}
+            </ChipWrap>
+            <View style={{ flexDirection: "row", gap: spacing.md }}>
+              <View style={{ flex: 1 }}>
+                <Field testID="expert-booking-start-input" label="From (HH:MM)" keyboardType="number-pad" maxLength={5} value={form.booking_start} onChangeText={(v) => set({ booking_start: maskTime(v) })} error={errors.booking_start} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Field testID="expert-booking-end-input" label="To (HH:MM)" keyboardType="number-pad" maxLength={5} value={form.booking_end} onChangeText={(v) => set({ booking_end: maskTime(v) })} />
+              </View>
+            </View>
           </Card>
 
           <Button testID="expert-profile-save-button" title="Save profile" onPress={save} loading={busy} />
