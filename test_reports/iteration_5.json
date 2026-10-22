@@ -1,0 +1,40 @@
+{
+  "summary": "Phase 4 (Visibility/Promotions, Verification, Home CMS, Earnings, Payouts, Admin Ops) tested end-to-end. New suite /app/backend/tests/test_saarthi_phase4.py: 31/31 PASSED serial. Full regression (Phase 1+2+3+4) = 99/99 PASSED (102.24s). Key verifications: (1) Promotions — GET /expert/promotions returns both seeded products (Profile Boost ₹99, Top Placement ₹299) + sponsored_label='Sponsored'; GET /availability returns estimated_start/end; POST /order creates a Razorpay order (LIVE keys, NO charge) and is idempotent by client_request_id; in-process activate_campaign simulates verified capture (import server; from growth import activate_campaign) — campaign goes booked, status active, starts_at/ends_at set, payment.status='paid'. (2) Public visibility — GET /public/sponsored?category=X returns the active campaign with sponsored=true + sponsor_label='Sponsored'; GET /public/experts (organic) exposes completed_services. (3) Verification — initial status=not_submitted with disclaimer; PUT /admin/experts/{uid} {verified:true} returns 400 (must use review flow); GET /admin/verification-docs with non-admin token returns 404; RBAC enforced. (4) Home CMS — banner create works; publish blocked (422) when no image; section create flips home.unpublished_changes=true; publishing takes a snapshot; customer /public/home returns {banners,sections} and only published content. (5) Earnings — summary has gross/commission/refunds/other_deductions/net/pending/available/requested/processing/paid_out and reconciles=true. (6) Payouts — PUT /admin/payout-settings {min_payout:100, hold_days:0} applied; invalid bank -> 422, valid (HDFC0001234 + 12-digit a/c) -> masked 'A/c ••••...'; no-balance request -> 422; admin GET /payouts & /payouts/export CSV OK; RBAC OK. (7) Admin Ops — /admin/metrics (YYYY-MM-DD range) OK, invalid date -> 422; /admin/search OK; /admin/experts/{uid}/commercial OK; support-case lifecycle (create -> note -> resolve requires resolution 422 then 200); /notifications accessible to expert; /admin/audit has Phase 4 action entries (promo_/banner_/home_/payout_/verification_/support_/campaign_); customer tokens 403 across admin endpoints. Frontend smoke (390x844): all Phase 4 testIDs verified visible — expert-growth-button, expert-verification-button, expert-earnings-button, expert-payouts-button (dashboard); payout-request-button + payout-account-edit (/payouts); promo-availability + promo-pay (/growth after choosing category); admin-metrics-card + metrics-from + metrics-to + all 6 ops-link-* (overview); /admin/home-screen loads Banners+Sections+Preview+Publish; customer /home shows 3 home-section-* tiles (Available now, Featured, etc.) with Pandit Ravi Sharma; home-banner-carousel absent (no published banner — test banners archived during cleanup). No red screens. One in-process activation left a confirmed campaign for guru1 in Astrology — benign; it will auto-expire in 7 days.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props (carryover from iter_3/iter_4)", "issue": "Still emitting 'shadow* style props are deprecated. Use boxShadow.' on every screen render. Non-blocking. Reference: /app/frontend/src/components/ui.tsx and shadow helpers."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saarthi_phase4.py",
+    "/app/test_reports/pytest/phase4_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Replace deprecated RN-Web shadow* style props with boxShadow in /app/frontend/src/components/ui.tsx. Non-blocking.",
+    "No product changes required for Phase 4 backend or UI."
+  ],
+  "critical_code_review_comments": [
+    "growth.py:116 schedule() is deterministic for both boost (inventory count) and top (free position in overlap window) — correctly guarantees no duplicate position in overlapping windows and defers 4th top campaign to the earliest end — matches spec.",
+    "growth.py:236 activate_campaign holds Mutex('place:{placement}:{scope}') around scheduling — safe against concurrent webhook/polling activations.",
+    "growth.py:260 sponsored_experts() filters state=booked AND starts_at<=now<ends_at AND the expert bundle (which excludes suspended/non-approved) — expired or suspended-expert campaigns are naturally hidden.",
+    "growth.py:488 verification_decision — approve/reject/request_info only from 'submitted', revoke only from 'approved'; status transitions use optimistic lock (filter on current status) — correct.",
+    "server.py:898 PUT /admin/experts rejects verified field with 400 — forces admins to use the review workflow. Good.",
+    "growth.py:942 request_payout uses Mutex('payout:{uid}') and checks OPEN_P before inserting; second concurrent request -> 409. Earnings are reserved atomically and rolled back on failure.",
+    "growth.py:1015 paid_on bounded between request date and today (IST) — enforces manual-transfer invariant.",
+    "growth.py:682 /admin/home computes unpublished_changes by diffing live sections vs published snapshot — correct separation of draft and published."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_saarthi_phase4.py (new, 31 tests)",
+    "/app/test_reports/pytest/phase4_results.xml (new)",
+    "/app/test_reports/iteration_5.json (new)"
+  ],
+  "success_rate": {"backend": "31/31 (100%) Phase 4; 99/99 (100%) full regression Phase 1-4 serial", "frontend": "100% of Phase 4 testIDs verified across expert/admin/customer flows"},
+  "seed_data_creation": "Phase 4: via test — payout settings set to min_payout=100, hold_days=0; guru1 payout account set to HDFC0001234 / 123456789012; one promotion campaign activated in-process for guru1 (first category) with pay_test_phase4; one TEST support case created and resolved; two 'TEST Banner Phase4' banners (both archived at cleanup); one 'TEST Phase4 Section' created and deleted. Customer home remains sane.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run Phase 4 only: `cd /app && python -m pytest backend/tests/test_saarthi_phase4.py -v -o addopts=''`. Full regression: `cd /app && python -m pytest backend/tests/ -v -o addopts=''` (serial — pytest.ini default xdist still has a known Phase 3 chat-session shared-expert flake, see iter_4). The in-process activate_campaign test imports growth and server directly from /app/backend; conftest adds that path implicitly, but test_saarthi_phase4.py also does sys.path.insert(0, '/app/backend') for safety. LIVE Razorpay keys — only /order endpoints exercised; never complete payments. The seeded /payouts hold_days=0 override will persist until main agent reverts (defaults are hold_days=2, min_payout=50000 paise)."
+}

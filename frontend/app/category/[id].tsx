@@ -8,7 +8,7 @@ import { api } from "@/src/api";
 import { colors, spacing } from "@/src/theme";
 import { ExpertCard, PublicExpert, PublicService, ServiceCard } from "@/src/components/cards";
 import { Guard } from "@/src/components/Guard";
-import { EmptyState, ErrorView, LoadingView, ScreenHeader, SectionHeader, Txt } from "@/src/components/ui";
+import { Badge, EmptyState, ErrorView, LoadingView, ScreenHeader, SectionHeader, Txt } from "@/src/components/ui";
 
 function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,6 +16,8 @@ function CategoryScreen() {
   const cats = useQuery({ queryKey: ["categories"], queryFn: () => api<any[]>("/public/categories") });
   const experts = useQuery({ queryKey: ["cat-experts", id], queryFn: () => api<PublicExpert[]>(`/public/experts?category=${id}`) });
   const services = useQuery({ queryKey: ["cat-services", id], queryFn: () => api<PublicService[]>(`/public/services?category=${id}`) });
+  const sp = useQuery({ queryKey: ["cat-sponsored", id], queryFn: () => api<{ top: PublicExpert[]; boost: PublicExpert[]; label: string }>(`/public/sponsored?category=${id}`) });
+  const sponsored = [...(sp.data?.top ?? []), ...(sp.data?.boost ?? [])];
   const cat = cats.data?.find((c) => c.id === id);
 
   return (
@@ -36,6 +38,16 @@ function CategoryScreen() {
             />
           ) : (
             <>
+              {sponsored.length > 0 && (
+                <View style={{ gap: spacing.md }} testID="category-sponsored-section">
+                  <SectionHeader title="Sponsored" caption="Paid placements · shown separately from the organic results below" right={<Badge label={sp.data!.label} tone="gold" icon="megaphone-outline" />} />
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.h}>
+                    {sponsored.map((e) => (
+                      <ExpertCard key={`sp-${e.id}`} e={e} compact />
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
               {services.data!.length > 0 && (
                 <View style={{ gap: spacing.md }}>
                   <SectionHeader title="Services" caption={`${services.data!.length} available`} />
@@ -47,7 +59,7 @@ function CategoryScreen() {
                 </View>
               )}
               <View style={{ gap: spacing.md }}>
-                <SectionHeader title="Experts" />
+                <SectionHeader title="Experts" caption="Organic results · ranked by relevance, availability, verification, profile completeness and completed services" />
                 <View style={styles.list}>
                   {experts.data!.map((e) => (
                     <ExpertCard key={e.id} e={e} />

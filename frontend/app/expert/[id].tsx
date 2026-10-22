@@ -11,12 +11,15 @@ import { formatINR } from "@/src/format";
 import { colors, radius, spacing } from "@/src/theme";
 import { PublicExpert, ServiceCard } from "@/src/components/cards";
 import { Guard } from "@/src/components/Guard";
+import { LiveActions } from "@/src/components/LiveActions";
+import { useAuth } from "@/src/auth";
 import { Avatar, Badge, Card, Chip, ChipRow, ChipWrap, EmptyState, ErrorView, InfoRow, LoadingView, ScreenHeader, Txt, VerifiedBadge } from "@/src/components/ui";
 
 function ExpertProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<"about" | "services">("about");
+  const { user } = useAuth();
   const q = useQuery({ queryKey: ["expert", id], queryFn: () => api<PublicExpert>(`/public/experts/${id}`) });
   const e = q.data;
 
@@ -104,11 +107,17 @@ function ExpertProfile() {
               </View>
             )}
           </ScrollView>
-          <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]} testID="expert-booking-coming-soon">
-            <Ionicons name="hourglass-outline" size={20} color={colors.link} />
-            <Txt variant="body" style={{ flex: 1 }}>
-              Open a service to book it with your wallet. Live per-minute calls and chats open in the next update.
-            </Txt>
+          <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]} testID="expert-live-bar">
+            {user?.role === "customer" && (e!.call_rate !== null || e!.chat_rate !== null) ? (
+              <LiveActions expert={e} />
+            ) : (
+              <>
+                <Ionicons name="hourglass-outline" size={20} color={colors.link} />
+                <Txt variant="body" style={{ flex: 1 }}>
+                  {e!.available_now ? "Open a service to book it with your wallet." : "Expert is offline. You can still book services."}
+                </Txt>
+              </>
+            )}
           </View>
         </>
       )}

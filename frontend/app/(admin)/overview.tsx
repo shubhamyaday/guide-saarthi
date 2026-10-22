@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -11,7 +11,18 @@ import { useAuth } from "@/src/auth";
 import { formatIST } from "@/src/format";
 import { usesNativeTabs } from "@/src/navigation";
 import { colors, radius, spacing } from "@/src/theme";
-import { Button, Card, EmptyState, ErrorView, IconButton, LoadingView, SectionHeader, StatusBadge, Txt } from "@/src/components/ui";
+import { Button, Card, EmptyState, ErrorView, Field, IconButton, LoadingView, SectionHeader, StatusBadge, Txt } from "@/src/components/ui";
+import { Stat } from "@/src/components/ops";
+
+const OPS = [
+  { href: "/admin/search", icon: "search-outline", title: "Search", caption: "Bookings, sessions, payments, promotions, payouts" },
+  { href: "/admin/home-screen", icon: "home-outline", title: "Home screen management", caption: "Banners, sections, preview & publish" },
+  { href: "/admin/promotions", icon: "megaphone-outline", title: "Promotions", caption: "Profile Boost, Top Placement, campaigns" },
+  { href: "/admin/verifications", icon: "shield-checkmark-outline", title: "Verification reviews", caption: "Approve, reject, request info, revoke" },
+  { href: "/admin/payouts", icon: "cash-outline", title: "Payout management", caption: "Weekly manual settlement queue & export" },
+  { href: "/admin/support-cases", icon: "help-buoy-outline", title: "Support & disputes", caption: "Cases, user reports, internal notes" },
+  { href: "/admin/audit", icon: "shield-outline", title: "Audit log", caption: "Sensitive admin actions" },
+] as const;
 
 function Kpi({ label, value, icon, testID, onPress }: { label: string; value: number; icon: any; testID: string; onPress?: () => void }) {
   return (
@@ -30,6 +41,10 @@ export default function Overview() {
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const sum = useQuery({ queryKey: ["admin-summary"], queryFn: () => api("/admin/summary") });
   const pending = useQuery({ queryKey: ["admin-experts", "pending", ""], queryFn: () => api<any[]>("/admin/experts?status=pending") });
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const rq = `date_from=${from.length === 10 ? from : ""}&date_to=${to.length === 10 ? to : ""}`;
+  const m = useQuery({ queryKey: ["admin-metrics", rq], queryFn: () => api(`/admin/metrics?${rq}`) });
   const s = sum.data;
 
   return (
@@ -98,10 +113,53 @@ export default function Overview() {
             ))
           )}
 
-          <Card testID="admin-future-controls">
-            <Txt variant="h3">Coming in later phases</Txt>
-            <Txt variant="body">Payments, wallet, commission plans, promotions, bookings and consultation sessions will be managed here.</Txt>
+          <Card testID="admin-metrics-card">
+            <Txt variant="h3">Marketplace metrics</Txt>
+            <View style={styles.actions}>
+              <View style={{ flex: 1 }}><Field testID="metrics-from" label="From (IST)" placeholder="YYYY-MM-DD" value={from} onChangeText={setFrom} /></View>
+              <View style={{ flex: 1 }}><Field testID="metrics-to" label="To (IST)" placeholder="YYYY-MM-DD" value={to} onChangeText={setTo} /></View>
+            </View>
+            {!m.data ? <LoadingView /> : (
+              <>
+                <Txt variant="label">Activity {from || to ? "in range" : "(all time)"}</Txt>
+                <View style={styles.grid}>
+                  <Stat testID="m-bookings" label="Bookings" value={m.data.bookings_total} money={false} />
+                  <Stat testID="m-completed" label="Completed transactions" value={m.data.completed_transactions} money={false} />
+                  <Stat testID="m-gtv" label="Gross transaction value" value={m.data.gross_transaction_value} />
+                  <Stat testID="m-commission" label="Commission revenue" value={m.data.commission_revenue} />
+                  <Stat testID="m-zc" label="Zero Commission revenue" value={m.data.zero_commission_revenue} />
+                  <Stat testID="m-promo" label="Promotion revenue" value={m.data.promotion_revenue} />
+                  <Stat testID="m-topups" label={`Wallet top-ups (${m.data.wallet_topup_count})`} value={m.data.wallet_topups} />
+                </View>
+                <Txt variant="label">Liabilities & queues (now)</Txt>
+                <View style={styles.grid}>
+                  <Stat testID="m-wallet-paid" label="Customer paid wallet balances" value={m.data.wallet_paid_balance} />
+                  <Stat testID="m-cashback" label="Cashback liability" value={m.data.cashback_liability} />
+                  <Stat testID="m-payout-liab" label="Outstanding payout liability" value={m.data.payout_liability} />
+                  <Stat testID="m-paid-out" label="Paid out to experts" value={m.data.paid_out_total} />
+                  <Stat testID="m-refunds" label="Pending refund reviews" value={m.data.pending_refunds} money={false} />
+                  <Stat testID="m-payout-open" label="Open payout requests" value={m.data.open_payout_requests} money={false} />
+                  <Stat testID="m-verif" label="Verifications to review" value={m.data.verifications_pending} money={false} />
+                  <Stat testID="m-support" label="Unresolved support" value={m.data.unresolved_support} money={false} />
+                </View>
+                <Txt variant="caption">{m.data.notes}</Txt>
+              </>
+            )}
           </Card>
+
+          <SectionHeader title="Operations" />
+          {OPS.map((l) => (
+            <Pressable key={l.href} testID={`ops-link-${l.href.split("/").pop()}`} onPress={() => router.push(l.href as any)}>
+              <Card style={styles.row}>
+                <Ionicons name={l.icon as any} size={22} color={colors.link} />
+                <View style={{ flex: 1, marginLeft: spacing.md }}>
+                  <Txt variant="h3">{l.title}</Txt>
+                  <Txt variant="caption">{l.caption}</Txt>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+              </Card>
+            </Pressable>
+          ))}
         </ScrollView>
       )}
     </View>

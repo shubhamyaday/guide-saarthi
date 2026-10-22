@@ -17,6 +17,10 @@ const LINKS = [
   { href: "/admin/ledger", icon: "list-outline", title: "Wallet ledger", caption: "Search transactions, adjust balances" },
   { href: "/admin/bookings", icon: "calendar-outline", title: "Bookings", caption: "Search, cancellations, refunds, disputes" },
   { href: "/admin/customers", icon: "person-outline", title: "Customers", caption: "Accounts, password resets, suspension" },
+  { href: "/admin/commerce", icon: "trending-up-outline", title: "Commission, plans & session billing", caption: "Standard commission, Zero Commission plans, call/chat rules" },
+  { href: "/admin/promotions", icon: "megaphone-outline", title: "Visibility products", caption: "Promotion prices, durations, eligibility, inventory" },
+  { href: "/admin/payouts", icon: "cash-outline", title: "Expert payouts", caption: "Payout queue, settlement records, export" },
+  { href: "/sessions", icon: "call-outline", title: "Sessions", caption: "Call & chat history and billing reconciliation" },
   { href: "/admin/audit", icon: "shield-outline", title: "Audit log", caption: "Important financial changes by admins" },
 ] as const;
 

@@ -403,6 +403,31 @@ async def public_service_query(extra: Optional[dict] = None) -> dict:
     return q
 
 
+def profile_completeness(p: dict) -> int:
+    return sum([bool(p.get("photo_path")), bool(p.get("title")), len(p.get("bio") or "") >= 30, bool(p.get("languages")),
+                bool(p.get("categories")), bool(p.get("specializations"))])
+
+
+async def completed_counts() -> dict:
+    """Genuine completed-service history: completed bookings + billed sessions, per expert and per service."""
+    ex: dict = {}
+    sv: dict = {}
+    async for r in db.bookings.aggregate([{"$match": {"status": "completed"}}, {"$group": {"_id": {"e": "$expert_id", "s": "$service_id"}, "n": {"$sum": 1}}}]):
+        ex[r["_id"]["e"]] = ex.get(r["_id"]["e"], 0) + r["n"]
+        sv[r["_id"]["s"]] = sv.get(r["_id"]["s"], 0) + r["n"]
+    async for r in db.live_sessions.aggregate([{"$match": {"status": "ended", "charge": {"$gt": 0}}}, {"$group": {"_id": {"e": "$expert_id", "s": "$service_id"}, "n": {"$sum": 1}}}]):
+        ex[r["_id"]["e"]] = ex.get(r["_id"]["e"], 0) + r["n"]
+        if r["_id"].get("s"):
+            sv[r["_id"]["s"]] = sv.get(r["_id"]["s"], 0) + r["n"]
+    return {"experts": ex, "services": sv}
+
+
+def organic_key(p: dict, done: dict, relevance: int = 0):
+    """Organic ranking only — paid campaigns never affect this order."""
+    return (-relevance, not p.get("available_now", False), not p.get("verified", False), -profile_completeness(p),
+            -done["experts"].get(p["user_id"], 0), (p.get("full_name") or "").lower())
+
+
 async def public_experts_bundle():
     """Return (cats, approved+active expert profiles keyed by user id, published services grouped)."""
     cats = await category_map()
@@ -686,7 +711,8 @@ def matches_text(q: str, *values) -> bool:
 async def list_experts(q: str = "", category: str = "", language: str = "", max_price: Optional[float] = None,
                        available: bool = False, _: dict = Depends(current_user)):
     cats, pmap, grouped, _s = await public_experts_bundle()
-    out = []
+    done = await completed_counts()
+    out, keys = [], {}
     for uid, p in pmap.items():
         svcs = grouped[uid]
         e = public_expert(p, cats, svcs)
@@ -701,8 +727,13 @@ async def list_experts(q: str = "", category: str = "", language: str = "", max_
         if q and not (matches_text(q, e["full_name"], e["title"], *e["specializations"], *[c["name"] for c in e["categories"]])
                       or any(matches_text(q, s["title"], cats.get(s["category_id"], {}).get("name")) for s in svcs)):
             continue
+        rel = 0
+        if q:
+            rel = 3 if matches_text(q, e["full_name"], e["title"]) else 2 if matches_text(q, *e["specializations"], *[c["name"] for c in e["categories"]]) else 1
+        e["completed_services"] = done["experts"].get(uid, 0)
+        keys[uid] = organic_key(p, done, rel)
         out.append(e)
-    out.sort(key=lambda e: (not e["available_now"], not e["featured"], (e["full_name"] or "").lower()))
+    out.sort(key=lambda e: keys[e["id"]])
     return out
 
 
@@ -738,7 +769,9 @@ async def home(_: dict = Depends(current_user)):
     experts = [public_expert(p, cats, grouped[uid]) for uid, p in pmap.items()]
     experts.sort(key=lambda e: (e["full_name"] or "").lower())
     featured_svc_ids = (await db.settings.find_one({"key": "featured"}, {"_id": 0}) or {}).get("service_ids", [])
+    from growth import home_extras
     return {
+        **await home_extras((cats, pmap, grouped, services)),
         "categories": await public_categories(),
         "available_now": [e for e in experts if e["available_now"]][:12],
         "featured_experts": [e for e in experts if e["featured"]][:12],
@@ -772,6 +805,11 @@ async def service_detail(sid: str, _: dict = Depends(current_user)):
 # Admin
 # ---------------------------------------------------------------------------
 admin_dep = require_role("admin")
+
+
+async def admin_audit(admin: dict, action: str, target: str, details: dict):
+    await db.audit_logs.insert_one({"id": new_id(), "admin_id": admin["id"], "admin_email": admin["email"], "action": action,
+                                    "target": target, "details": details, "created_at": now_iso()})
 
 
 @api.get("/admin/summary")
@@ -835,6 +873,7 @@ async def admin_create_expert(body: CreateExpertIn, admin: dict = Depends(admin_
         "available_now": False, "availability_notes": "", "status": "pending", "verified": False, "featured": False,
         "photo_version": 0, "created_at": now_iso(), "updated_at": now_iso()})
     p = await db.expert_profiles.find_one({"user_id": u["id"]}, {"_id": 0})
+    await admin_audit(admin, "expert_create", email, {"categories": body.categories})
     return {"expert": await admin_expert_view(p, cats), "temporary_password": pw}
 
 
@@ -856,6 +895,8 @@ async def admin_update_expert(uid: str, body: AdminExpertUpdate, admin: dict = D
     if not p:
         raise HTTPException(404, "Expert not found")
     data = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "verified" in data:
+        raise HTTPException(400, "Use the verification review to approve or revoke the Verified badge")
     if "categories" in data:
         cats = await category_map()
         if any(c not in cats for c in data["categories"]):
@@ -867,6 +908,7 @@ async def admin_update_expert(uid: str, body: AdminExpertUpdate, admin: dict = D
         data["verified_at"] = now_iso() if data["verified"] else None
     data["updated_at"] = now_iso()
     await db.expert_profiles.update_one({"user_id": uid}, {"$set": data})
+    await admin_audit(admin, "expert_update", uid, {"before": {k: p.get(k) for k in data}, "after": data})
     if "full_name" in data:
         await db.users.update_one({"id": uid}, {"$set": {"full_name": data["full_name"]}})
     return await admin_expert(uid)
@@ -881,11 +923,12 @@ async def admin_reset_password(uid: str, admin: dict = Depends(admin_dep)):
     await db.users.update_one({"id": uid}, {"$set": {"password_hash": hash_pw(pw), "must_change_password": True,
                               "token_version": u.get("token_version", 0) + 1, "password_reset_at": now_iso(),
                               "password_reset_by": admin["id"]}})
+    await admin_audit(admin, "password_reset", u["email"], {})
     return {"temporary_password": pw, "email": u["email"]}
 
 
 @api.post("/admin/users/{uid}/account-status")
-async def admin_account_status(uid: str, body: AccountStatusIn, _: dict = Depends(admin_dep)):
+async def admin_account_status(uid: str, body: AccountStatusIn, admin: dict = Depends(admin_dep)):
     u = await db.users.find_one({"id": uid}, {"_id": 0})
     if not u or u["role"] == "admin":
         raise HTTPException(404, "User not found")
@@ -893,6 +936,7 @@ async def admin_account_status(uid: str, body: AccountStatusIn, _: dict = Depend
     if body.account_status == "suspended":
         upd["token_version"] = u.get("token_version", 0) + 1
     await db.users.update_one({"id": uid}, {"$set": upd})
+    await admin_audit(admin, f"account_{body.account_status}", u["email"], {"role": u["role"]})
     if u["role"] == "expert":
         if body.account_status == "suspended":
             await db.expert_profiles.update_one({"user_id": uid}, {"$set": {"status": "suspended", "featured": False}})
@@ -1030,10 +1074,16 @@ async def startup():
 
 
 from finance import router as finance_router, finance_startup  # noqa: E402
+from sessions import router as sessions_router, sessions_startup  # noqa: E402
+from growth import router as growth_router, growth_startup  # noqa: E402
 
 app.include_router(api)
 app.include_router(finance_router)
+app.include_router(sessions_router)
+app.include_router(growth_router)
 app.add_event_handler("startup", finance_startup)
+app.add_event_handler("startup", sessions_startup)
+app.add_event_handler("startup", growth_startup)
 app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, mediaUrl } from "@/src/api";
-import { formatIST, priceLabel, serviceTypeInfo } from "@/src/format";
+import { formatIST, formatPaise, priceLabel, serviceTypeInfo } from "@/src/format";
 import { queryClient } from "@/src/query-client";
 import { useToast } from "@/src/toast";
 import { colors, spacing } from "@/src/theme";
@@ -19,6 +19,8 @@ export default function AdminExpertDetail() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const q = useQuery({ queryKey: ["admin-expert", id], queryFn: () => api(`/admin/experts/${id}`) });
+  const com = useQuery({ queryKey: ["admin-expert-commercial", id], queryFn: () => api(`/admin/experts/${id}/commercial`) });
+  const router = useRouter();
   const cats = useQuery({ queryKey: ["admin-categories"], queryFn: () => api<any[]>("/admin/categories") });
   const [selCats, setSelCats] = useState<string[] | null>(null);
   const [temp, setTemp] = useState<{ email: string; password: string } | null>(null);
@@ -117,9 +119,20 @@ export default function AdminExpertDetail() {
               ))}
             </ChipWrap>
             <Txt variant="caption">Only approved, active experts with published services appear to customers.</Txt>
-            <ToggleRow testID="admin-expert-verified-toggle" label="Verified" caption="Shows the Verified badge publicly" value={!!e.verified} onChange={(v) => update("verified", { verified: v }, v ? "Marked as verified" : "Verification removed")} />
-            <ToggleRow testID="admin-expert-featured-toggle" label="Featured" caption="Show in Featured guides on the home screen" value={!!e.featured} onChange={(v) => update("featured", { featured: v }, v ? "Featured" : "Unfeatured")} />
+            <Button testID="admin-expert-verification-review" title={`Verification review${e.verified ? " · Verified" : ""}`} small variant="ghost" icon="shield-checkmark-outline" onPress={() => router.push(`/admin/verification/${id}`)} />
+            <ToggleRow testID="admin-expert-featured-toggle" label="Featured" caption="Editorial pick for the Featured Experts section (not paid)" value={!!e.featured} onChange={(v) => update("featured", { featured: v }, v ? "Featured" : "Unfeatured")} />
           </Card>
+
+          {com.data && (
+            <Card testID="admin-expert-commercial">
+              <Txt variant="h3">Monetization & earnings</Txt>
+              <Txt variant="caption">Verification: {com.data.verification_status.replace("_", " ")}</Txt>
+              <Txt variant="caption">Net earnings {formatPaise(com.data.earnings_summary.net)} · commission {formatPaise(com.data.earnings_summary.commission)} · available {formatPaise(com.data.earnings_summary.available)} · paid out {formatPaise(com.data.earnings_summary.paid_out)}</Txt>
+              {com.data.subscriptions.slice(0, 5).map((s: any) => <Txt key={s.id} variant="caption">Plan {s.plan.name} · {s.status} · {formatIST(s.activated_at)} → {formatIST(s.expires_at)}</Txt>)}
+              {com.data.campaigns.slice(0, 5).map((c: any) => <Txt key={c.id} variant="caption">Campaign {c.product.name} · {c.category_name} · {c.status}</Txt>)}
+              {com.data.payouts.slice(0, 5).map((p: any) => <Txt key={p.id} variant="caption">Payout {p.ref} · {formatPaise(p.amount)} · {p.status}</Txt>)}
+            </Card>
+          )}
 
           <Card>
             <Txt variant="h3">Approved categories</Txt>

@@ -29,6 +29,7 @@ export default function Dashboard() {
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const prof = useQuery({ queryKey: ["expert-profile"], queryFn: () => api("/expert/profile") });
   const svcs = useQuery({ queryKey: ["expert-services"], queryFn: () => api<any[]>("/expert/services") });
+  const incoming = useQuery({ queryKey: ["sessions-open"], queryFn: () => api<any[]>("/sessions?scope=open"), refetchInterval: 4000 });
   const [busy, setBusy] = useState(false);
 
   const p = prof.data;
@@ -86,11 +87,31 @@ export default function Dashboard() {
             </View>
           </Card>
 
+          {(incoming.data ?? []).map((s) => (
+            <Card key={s.id} testID={`incoming-session-${s.id}`} style={{ borderColor: colors.link, borderWidth: 1.5 }}>
+              <Txt variant="h3">{s.status === "ringing" ? `Incoming ${s.kind === "voice" ? "call" : "chat"} from ${s.customer_name}` : `Ongoing ${s.kind} with ${s.customer_name}`}</Txt>
+              <Txt variant="caption">{s.service_title} · ₹{(s.rate / 100).toFixed(2)}/min</Txt>
+              <Button testID={`incoming-open-${s.id}`} title={s.status === "ringing" ? "Respond" : "Open"} small onPress={() => router.push(`/session/${s.id}`)} />
+            </Card>
+          ))}
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <Button testID="expert-monetization-button" title="Monetization" small variant="secondary" icon="trending-up-outline" style={{ flex: 1 }} onPress={() => router.push("/monetization")} />
+            <Button testID="expert-sessions-button" title="Calls & chats" small variant="ghost" icon="call-outline" style={{ flex: 1 }} onPress={() => router.push("/sessions")} />
+          </View>
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <Button testID="expert-earnings-button" title="Earnings" small variant="ghost" icon="stats-chart-outline" style={{ flex: 1 }} onPress={() => router.push("/earnings")} />
+            <Button testID="expert-payouts-button" title="Payouts" small variant="ghost" icon="cash-outline" style={{ flex: 1 }} onPress={() => router.push("/payouts")} />
+          </View>
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <Button testID="expert-growth-button" title="Growth" small variant="ghost" icon="megaphone-outline" style={{ flex: 1 }} onPress={() => router.push("/growth")} />
+            <Button testID="expert-verification-button" title="Verification" small variant="ghost" icon="shield-checkmark-outline" style={{ flex: 1 }} onPress={() => router.push("/verification")} />
+          </View>
+
           <Card testID="expert-status-card">
             <Txt variant="h3">Account status</Txt>
             <Txt variant="body">{STATUS_COPY[p.status]}</Txt>
             <Txt variant="caption">
-              Verification: {p.verified ? "Verified by Saarthi" : "Not yet verified"} · Updated {formatIST(p.updated_at)}
+              Verification: {p.verified ? "Verified by Saarthi" : "Not yet verified — submit documents in Verification"} · Updated {formatIST(p.updated_at)}
             </Txt>
           </Card>
 

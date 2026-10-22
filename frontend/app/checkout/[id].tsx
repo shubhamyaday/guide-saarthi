@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 
 import { api, BACKEND_URL } from "@/src/api";
+import { useAuth } from "@/src/auth";
 import { formatIST, formatPaise, PAYMENT_STATUS } from "@/src/format";
 import { queryClient } from "@/src/query-client";
 import { colors, spacing } from "@/src/theme";
@@ -17,6 +18,7 @@ import { Button, Card, InfoRow, LoadingView, ScreenHeader, Txt } from "@/src/com
 function Checkout() {
   const { id, url } = useLocalSearchParams<{ id: string; url?: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const [showPay, setShowPay] = useState(!!url);
   const opened = useRef(false);
@@ -33,6 +35,7 @@ function Checkout() {
       setShowPay(false);
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
       queryClient.invalidateQueries({ queryKey: ["wallet-packs"] });
+      queryClient.invalidateQueries({ queryKey: ["expert-promotions"] });
     }
   }, [done]);
 
@@ -82,7 +85,7 @@ function Checkout() {
             <Txt variant="title" testID="payment-status-label">{PAYMENT_STATUS[p.status] ?? p.status}</Txt>
             <Txt variant="body" style={{ textAlign: "center" }}>
               {done
-                ? "Your wallet has been credited."
+                ? "Payment verified and processed."
                 : p.status === "failed"
                   ? `Payment failed${p.failure_reason ? `: ${p.failure_reason}` : ""}. No money was added; if you were charged, it will be confirmed or reversed automatically.`
                   : p.status === "cancelled"
@@ -94,13 +97,13 @@ function Checkout() {
           </Card>
           <Card>
             <InfoRow icon="receipt-outline" label="Payment reference" value={p.ref} />
-            <InfoRow icon="pricetag-outline" label="Pack" value={p.pack_name} />
+            <InfoRow icon="pricetag-outline" label={p.purpose === "promotion" ? "Promotion" : p.purpose === "plan" ? "Plan" : "Pack"} value={p.pack_name} />
             {!!p.razorpay_payment_id && <InfoRow icon="card-outline" label="Razorpay payment ID" value={p.razorpay_payment_id} />}
             <InfoRow icon="document-outline" label="Razorpay order ID" value={p.razorpay_order_id} />
             <InfoRow icon="time-outline" label={done ? "Paid at" : "Created at"} value={formatIST(done ? p.paid_at : p.created_at)} />
             <Breakdown q={p.quote} />
             {done && p.cashback_note ? <Txt variant="caption" color={colors.error}>{p.cashback_note}</Txt> : null}
-            {done && <Txt variant="caption">Credited: {formatPaise(p.quote.credit_amount)} paid credit{p.cashback_granted ? ` + ${formatPaise(p.quote.cashback_amount)} cashback` : ""}</Txt>}
+            {done && !p.purpose && <Txt variant="caption">Credited: {formatPaise(p.quote.credit_amount)} paid credit{p.cashback_granted ? ` + ${formatPaise(p.quote.cashback_amount)} cashback` : ""}</Txt>}
           </Card>
           {!done && url && p.status !== "failed" && p.status !== "cancelled" && (
             <Button
@@ -110,9 +113,9 @@ function Checkout() {
             />
           )}
           {(p.status === "failed" || p.status === "cancelled") && (
-            <Button testID="checkout-retry" title="Try again" onPress={() => router.replace("/wallet")} />
+            <Button testID="checkout-retry" title="Try again" onPress={() => router.replace(p.purpose === "promotion" ? "/growth" : user?.role === "expert" ? "/monetization" : "/wallet")} />
           )}
-          <Button testID="checkout-done" title={done ? "Back to wallet" : "Check later"} variant="ghost" onPress={() => router.replace("/wallet")} />
+          <Button testID="checkout-done" title={done ? "Done" : "Check later"} variant="ghost" onPress={() => router.replace(p.purpose === "promotion" ? "/growth" : user?.role === "expert" ? "/monetization" : "/wallet")} />
         </View>
       )}
     </View>
@@ -121,7 +124,7 @@ function Checkout() {
 
 export default function Page() {
   return (
-    <Guard roles={["customer"]}>
+    <Guard roles={["customer", "expert"]}>
       <Checkout />
     </Guard>
   );

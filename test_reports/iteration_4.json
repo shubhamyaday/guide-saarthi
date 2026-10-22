@@ -1,0 +1,37 @@
+{
+  "summary": "Phase 3 (live sessions / chat / plans / commerce admin) tested end-to-end. New /app/backend/tests/test_saarthi_phase3.py has 17 tests covering: commerce admin GET/PUT + RBAC, quote (voice ₹25/min, chat ₹10/min, min_required math), chat session full lifecycle (ringing->accept->active->end), server-side billing of >=1 min at ₹10 after 65s wait, duplicate end is a no-op returning same charge, exactly one service_debit ledger entry with ref_id==session.id, earnings record with commission snapshot {rate:20, basis:'standard'}, reject sets status=rejected & charge=0, cancel-while-ringing sets status=cancelled & charge=0, one-open-session-per-customer returns 409, insufficient balance returns 402, voice /rtc-token returns 503 when Agora creds absent (as expected), chat-message RBAC (409 before active, dedupe by client_msg_id, admin GET 404, non-participant GET 404), plans hours validation rejects 48 (422), plan CRUD + audit log + expert Razorpay order creation (LIVE keys — only ORDER created, status='created', never paid), monetization endpoint returns standard_commission_percent/earnings/subscriptions, RBAC: customer cannot create plan (403), expert cannot GET /admin/commerce (403). Serial run: 17/17 PASSED. Parallel xdist run: 16/17 — one flake in TestChatMessages because xdist worker gw0's rtc-token test held an active voice session on the same expert while gw1's chat-msg test tried to start another session on the same expert (expected 409 'Expert is busy'). NOT a product bug; it's a test-isolation issue with the shared expert fixture + xdist. Frontend mobile smoke (390x844): customer /login -> /home -> /explore (1 card) -> expert profile shows Call & Chat tiles -> /sessions history renders 'Chat · ended ₹0', 'Chat · rejected ₹0', 'Voice · ended ₹25 — 1 min @ ₹25/min' with IST timestamps. Expert /dashboard shows Approved chip, Monetization/Calls&chats nav, 'Available now' toggle, 6/6 profile completeness. /monetization loads with Zero Commission/Plan content. No red screens; only pre-existing 'shadow*' style deprecation warnings (already in iter_3).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "ui.tsx shadow* styles (carryover from iter_3)", "issue": "Still emitting 'shadow* style props are deprecated. Use boxShadow.' on every screen render. Non-blocking."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saarthi_phase3.py",
+    "/app/test_reports/pytest/phase3_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Replace deprecated shadow* RN-Web style props with boxShadow in /app/frontend/src/components/ui.tsx and shadow helpers.",
+    "(LOW, test infra) To make xdist stable, give TestChatMessages its own expert OR gate on no-active-session before starting (serialize sessions tests). Not blocking since serial runs are clean.",
+    "No product changes required — Phase 3 backend and the tested customer/expert UI flows are in good shape."
+  ],
+  "critical_code_review_comments": [
+    "sessions.py:208 — voice billing_start is correctly gated on BOTH participants pinging AFTER accepted_at (uses accepted_at check), good server-authoritative design.",
+    "sessions.py:134 — charge is capped by s['reserved'] (reservation blocks concurrent spend) and by max_seconds, matching spec.",
+    "sessions.py:138 — debit uses idem key 'sess:{sid}' which is enforced unique on ledger.idem_key; duplicate end is safely a no-op via settle() status-match update.",
+    "finance.py:89 — commission_for snapshots plan subscription active at txn time; expired windows fall back to standard. Historical earnings are not retroactively changed because the snapshot is persisted on the earning doc at creation.",
+    "sessions.py:263 — /rtc-token returns 503 when Agora creds are missing — correct for current config.",
+    "sessions.py:393 — expert /expert/plans/order blocks a second plan while an active/scheduled one exists (409). Good for 'no stacking' rule."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_saarthi_phase3.py (new)"
+  ],
+  "success_rate": {"backend": "17/17 (100%) serial; 16/17 (94%) parallel xdist due to shared-expert test isolation flake", "frontend": "100% of smoke-tested screens render; no red screen; all critical nav & CTAs visible"},
+  "seed_data_creation": "Multiple TEST_* customers registered and funded via /api/admin/wallet/adjust (₹3000–₹5000 paid). One TEST plan 'TEST ZeroCom 24h' created; LIVE Razorpay orders created (status='created') but NEVER paid.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run tests serially: `cd /app && python -m pytest backend/tests/test_saarthi_phase3.py -v --tb=short -o addopts=''` (pytest.ini sets xdist which causes shared-expert flake). Phase2 + Phase3 suites together: `python -m pytest backend/tests/ -v`. Agora creds are intentionally empty — do NOT attempt a voice session via web (rtc-token will 503). To test billing without 65s sleep, consider admin shim to backdate billing_start, or just use chat kind (billing starts at accept)."
+}

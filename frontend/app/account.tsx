@@ -123,6 +123,7 @@ function Account() {
           )}
 
           <Card>
+            <Button testID="account-sessions-button" title="Calls & chats" variant="secondary" icon="call-outline" onPress={() => router.push("/sessions")} />
             <Button testID="account-change-password-button" title="Change password" variant="secondary" icon="key-outline" onPress={() => router.push("/change-password")} />
             <Button
               testID="account-logout-button"

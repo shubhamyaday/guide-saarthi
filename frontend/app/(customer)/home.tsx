@@ -11,16 +11,15 @@ import { api } from "@/src/api";
 import { useAuth } from "@/src/auth";
 import { usesNativeTabs } from "@/src/navigation";
 import { colors, radius, spacing } from "@/src/theme";
-import { ExpertCard, PublicExpert, PublicService, ServiceCard } from "@/src/components/cards";
+import { ExpertCard, PublicExpert } from "@/src/components/cards";
+import { BannerCarousel, HomeSections } from "@/src/components/HomeContent";
 import { Button, EmptyState, ErrorView, LoadingView, SectionHeader, Txt } from "@/src/components/ui";
 
 type Home = {
   categories: { id: string; name: string; icon: string; description: string }[];
-  available_now: PublicExpert[];
-  featured_experts: PublicExpert[];
+  banners: any[];
+  sections: any[];
   experts: PublicExpert[];
-  featured_services: PublicService[];
-  latest_services: PublicService[];
   total_experts: number;
 };
 
@@ -66,6 +65,11 @@ export default function HomeScreen() {
           contentContainerStyle={{ paddingBottom: bottomChrome + spacing.xl, gap: spacing.xl }}
           refreshControl={<RefreshControl tintColor={colors.link} refreshing={q.isRefetching} onRefresh={() => q.refetch()} />}
         >
+          {q.data!.banners.length > 0 ? (
+            <View style={{ marginTop: spacing.lg }}>
+              <BannerCarousel banners={q.data!.banners} />
+            </View>
+          ) : (
           <LinearGradient colors={["#2456A6", "#1A3F7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero} testID="home-hero-banner">
             <View style={{ flex: 1, gap: spacing.sm }}>
               <Txt variant="title" color={colors.onBrand} testID="home-greeting">
@@ -79,6 +83,7 @@ export default function HomeScreen() {
             </View>
             <Image source={require("../../assets/images/logo.png")} style={styles.heroLogo} contentFit="contain" />
           </LinearGradient>
+          )}
 
           <View style={{ gap: spacing.md }}>
             <SectionHeader title="Categories" />
@@ -111,46 +116,7 @@ export default function HomeScreen() {
             />
           ) : (
             <>
-              {q.data!.available_now.length > 0 && (
-                <View style={{ gap: spacing.md }} testID="home-available-now-section">
-                  <SectionHeader title="Available now" caption="Experts who are online at the moment" />
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hList}>
-                    {q.data!.available_now.map((e) => (
-                      <ExpertCard key={e.id} e={e} compact />
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
-              {q.data!.featured_experts.length > 0 && (
-                <View style={{ gap: spacing.md }} testID="home-featured-section">
-                  <SectionHeader title="Featured guides" caption="Handpicked by Saarthi" />
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hList}>
-                    {q.data!.featured_experts.map((e) => (
-                      <ExpertCard key={e.id} e={e} compact />
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
-              {q.data!.featured_services.length > 0 && (
-                <View style={{ gap: spacing.md }} testID="home-popular-services-section">
-                  <SectionHeader title="Popular services" caption="Curated by Saarthi" />
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hList}>
-                    {q.data!.featured_services.map((s) => (
-                      <ServiceCard key={s.id} svc={s} />
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
-              {q.data!.latest_services.length > 0 && (
-                <View style={{ gap: spacing.md }} testID="home-new-services-section">
-                  <SectionHeader title="New services" />
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hList}>
-                    {q.data!.latest_services.map((s) => (
-                      <ServiceCard key={s.id} svc={s} />
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
+              <HomeSections sections={q.data!.sections} />
               <View style={{ gap: spacing.md }} testID="home-experts-section">
                 <SectionHeader
                   title="Our experts"

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 
-import { mediaUrl } from "@/src/api";
+import { api, mediaUrl } from "@/src/api";
 import { durationLabel, formatINR, priceLabel, serviceTypeInfo } from "@/src/format";
 import { colors, radius, spacing } from "@/src/theme";
 import { Avatar, Badge, Txt, VerifiedBadge } from "@/src/components/ui";
@@ -30,7 +30,14 @@ export type PublicExpert = {
   featured: boolean;
   service_count: number;
   services?: PublicService[];
+  sponsored?: boolean;
+  sponsor_label?: string;
+  campaign_id?: string;
 };
+
+function SponsoredTag({ e }: { e: PublicExpert }) {
+  return e.sponsored ? <Badge testID={`sponsored-label-${e.id}`} label={e.sponsor_label ?? "Sponsored"} tone="gold" icon="megaphone-outline" /> : null;
+}
 
 export type PublicService = {
   id: string;
@@ -56,10 +63,14 @@ export type PublicService = {
 
 export function ExpertCard({ e, compact }: { e: PublicExpert; compact?: boolean }) {
   const router = useRouter();
-  const open = () => router.push(`/expert/${e.id}`);
+  const open = () => {
+    if (e.campaign_id) api(`/public/campaigns/${e.campaign_id}/click`, { method: "POST" }).catch(() => {});
+    router.push(`/expert/${e.id}`);
+  };
   if (compact) {
     return (
       <Pressable testID={`expert-card-${e.id}`} onPress={open} style={({ pressed }) => [s.compact, { opacity: pressed ? 0.85 : 1 }]}>
+        <SponsoredTag e={e} />
         <View>
           <Avatar uri={mediaUrl(e.photo_url)} name={e.full_name} size={72} />
           {e.available_now && <View style={s.dot} />}
@@ -91,6 +102,7 @@ export function ExpertCard({ e, compact }: { e: PublicExpert; compact?: boolean 
           </Txt>
           {e.verified && <VerifiedBadge />}
         </View>
+        <SponsoredTag e={e} />
         {!!e.title && (
           <Txt variant="caption" numberOfLines={1}>
             {e.title}

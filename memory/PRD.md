@@ -37,3 +37,27 @@ Build Saarthi MVP: mobile-first multi-category expert marketplace (Astrology, Ta
 - theme.ts switched to Warm Ivory, Sunrise Gold, Krishna Blue, Soft Sand, Charcoal Plum and Sage Mist. Links, selected chips, tabs and toggles use blue; primary buttons use gold.
 - New light logo (assets/images/logo.png; old one kept as logo-dark-legacy.png) and portrait splash (splash-full.jpg) shown while the session loads. Blue home hero banner. Checkout page restyled.
 - UI tested across all roles (iteration_3). No logic changes.
+
+## Phase 3 — Live sessions, chat, commission, Zero Commission plans (2026-10-22)
+- backend/sessions.py has the session lifecycle (ringing → active → ended, plus rejected, cancelled, missed and billing_failed).
+- Sessions are kept accurate on the server: ring timeout, auto-end when balance runs out, ending on disconnect via heartbeats, a funds reservation while a session is active, and idempotent billing (sess:{id}).
+- The commission engine snapshots the plan active at the start of each transaction. Zero Commission plans (24/72/120/168h) are bought through the existing Razorpay payment flow; plans don't stack (a new one queues after the current expiry).
+- Chat is stored on the backend with delivered/read status, client_msg_id dedupe and report/block, and only works during an active paid chat. The transport is polling, not Agora Chat.
+- Agora RTC token endpoint added; credentials are empty. No native audio yet: it needs react-native-agora and a development build.
+- Tested: 17/17 phase-3 backend tests plus a smoke test of the screens (iteration_4).
+## Backlog
+- P0: add Agora credentials and react-native-agora (dev build) for real audio, plus microphone permission flow; optionally Agora Chat SDK
+- P0: Razorpay TEST keys to verify top-up and plan activation end to end
+- P1: push/real-time incoming call alerts outside the dashboard (currently polling); payouts (Prompt 4)
+
+## Phase 4 (Prompt 4 of 5) — Visibility, Promotions, Home CMS, Payouts, Admin Ops — DONE (agent-tested)
+- Backend module `backend/growth.py`: promotional products (Profile Boost ₹99/7d, Top Placement ₹299/7d; admin CRUD, eligibility, inventory, deterministic first-paid scheduling, unique positions), campaigns (pending_payment/scheduled/active/completed/cancelled/refunded, snapshot of terms, activation only via verified Razorpay payment through finance PURPOSE_HANDLERS, auto-expiry by time, impressions/clicks tracking), fixed "Sponsored" label.
+- Verification: private docs in object storage, admin approve/reject/request info/revoke with reason+history, badge only via approval (manual verified toggle removed; legacy badges cleared).
+- Home CMS: banners (image, destination, schedule, order, publish/unpublish/archive), sections (experts/services/sponsored, sources, categories, manual picks, max, dates, active, order), preview + publish snapshot; customer /public/home uses published config.
+- Organic ranking: relevance, availability, verified, profile completeness, real completed services (paid never affects organic).
+- Earnings dashboard (gross, commission, refunds, other deductions, net, pending/available/requested/processing/paid, reconciliation). Clawback adjustment records for refunds after payout.
+- Payouts: encrypted bank/UPI details, request with whole-transaction reservation, one open request, statuses w/ history & reasons, Paid requires transfer ref + exact amount + date, reject/failed releases, CSV export, in-app notification records (no push).
+- Admin: metrics w/ IST date range, global search, support cases + reports, expert commercial view, audit on sensitive actions.
+- Frontend: /growth, /verification, /earnings, /payouts, /admin/{home-screen,home-preview,promotions,verifications,verification/[id],payouts,payout/[id],support-cases,search}; overview metrics; banner carousel + dynamic sections; category Sponsored row.
+- Tests: backend 99/99 (phases 1–4) serial; frontend testIDs verified (iteration_5).
+- Not verified: real Razorpay payment/webhook for promotions (LIVE keys), real Agora calls/chat, push delivery of notifications.

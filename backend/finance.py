@@ -69,6 +69,49 @@ async def get_settings() -> dict:
     return {**DEFAULT_SETTINGS, **{k: v for k, v in s.items() if k in DEFAULT_SETTINGS}}
 
 
+DEFAULT_COMMERCE = {
+    "standard_commission_percent": 20, "commission_types": ["voice", "chat", "booking"],
+    "min_start_minutes": 5, "billing_increment_seconds": 60, "rounding": "up",  # up | down | nearest
+    "ring_timeout_seconds": 45, "low_balance_warn_seconds": 120, "disconnect_grace_seconds": 40,
+}
+
+
+async def get_commerce() -> dict:
+    s = await db.settings.find_one({"key": "commerce"}, {"_id": 0}) or {}
+    return {**DEFAULT_COMMERCE, **{k: v for k, v in s.items() if k in DEFAULT_COMMERCE}}
+
+
+async def commission_for(expert_id: str, txn_type: str, at: datetime) -> dict:
+    """Commercial terms applicable at the START of a billable transaction (snapshotted on the record)."""
+    c = await get_commerce()
+    if txn_type not in c["commission_types"]:
+        return {"rate": 0, "basis": "not_commissionable", "plan_subscription_id": None}
+    sub = await db.plan_subscriptions.find_one({"expert_id": expert_id, "activated_at": {"$lte": at.isoformat()},
+                                                "expires_at": {"$gt": at.isoformat()}}, {"_id": 0})
+    if sub and txn_type in sub["plan"].get("eligible_types", ["voice", "chat", "booking"]):
+        return {"rate": 0, "basis": "zero_commission_plan", "plan_subscription_id": sub["id"], "plan_name": sub["plan"]["name"]}
+    return {"rate": int(c["standard_commission_percent"]), "basis": "standard", "plan_subscription_id": None}
+
+
+async def activate_plan_purchase(pay: dict, rp_payment_id: str, source: str) -> dict:
+    """Activate a verified Zero Commission plan. No stacking: starts at max(now, current plan expiry)."""
+    now = utcnow()
+    cur = await db.plan_subscriptions.find_one({"expert_id": pay["user_id"], "expires_at": {"$gt": now.isoformat()}},
+                                               {"_id": 0}, sort=[("expires_at", -1)])
+    start = max(now, parse_dt(cur["expires_at"])) if cur else now
+    hours = int(pay["plan_snapshot"]["hours"])
+    sub = {"id": code("ZC", 8), "expert_id": pay["user_id"], "payment_id": pay["id"], "payment_ref": pay["ref"], "plan": pay["plan_snapshot"],
+           "activated_at": start.isoformat(), "expires_at": (start + timedelta(hours=hours)).isoformat(), "created_at": now_iso(),
+           "queued_after": cur["id"] if cur else None}
+    try:
+        await db.plan_subscriptions.insert_one(sub)
+    except DuplicateKeyError:
+        pass
+    await db.payments.update_one({"id": pay["id"]}, {"$set": {"status": "paid", "settle_state": "done", "paid_at": now_iso(), "updated_at": now_iso(),
+                                 "settled_by": source, "subscription_id": sub["id"]}})
+    return await db.payments.find_one({"id": pay["id"]}, {"_id": 0})
+
+
 # ---------------------------------------------------------------------------
 # Ledger & balance (derived)
 # ---------------------------------------------------------------------------
@@ -164,8 +207,9 @@ class WalletLock:
 
 
 async def debit_wallet(user_id: str, amount: int, idem_key: str, description: str, ref_type: str, ref_id: str,
-                       ref_code: str, etype: str = "service_debit", promo_allowed: bool = True) -> dict:
-    """Atomic debit: promo cashback first (capped by settings), then paid credits. Returns breakdown."""
+                       ref_code: str, etype: str = "service_debit", promo_allowed: bool = True, exclude_session: Optional[str] = None) -> dict:
+    """Atomic debit: promo cashback first (capped by settings), then paid credits. Returns breakdown.
+    Funds reserved by other active live sessions are not spendable."""
     existing = await db.ledger.find({"idem_key": {"$in": [f"{idem_key}:promo", f"{idem_key}:paid"]}}, {"_id": 0}).to_list(2)
     if existing:
         return {"promo": sum(e["amount"] for e in existing if e["fund"] == "promo"),
@@ -174,6 +218,11 @@ async def debit_wallet(user_id: str, amount: int, idem_key: str, description: st
     async with WalletLock(user_id):
         await sweep_expiry(user_id)
         w = await compute_wallet(user_id)
+        reserved = sum(s.get("reserved", 0) for s in await db.live_sessions.find(
+            {"customer_id": user_id, "status": "active", "id": {"$ne": exclude_session}}, {"reserved": 1}).to_list(10))
+        take = min(w["promo"], reserved)
+        w["promo"] -= take
+        w["paid"] -= reserved - take
         cap = amount * int(settings["promo_max_usage_percent"]) // 100 if promo_allowed else 0
         promo_part = min(w["promo"], cap)
         paid_part = amount - promo_part
@@ -333,8 +382,11 @@ def checkout_token(pid: str) -> str:
     return jwt.encode({"pid": pid, "exp": utcnow() + timedelta(minutes=30)}, JWT_SECRET, algorithm="HS256")
 
 
+PURPOSE_HANDLERS: dict = {}  # purpose -> async settle handler (registered by other modules, e.g. promotions)
+
+
 def payment_view(p: dict) -> dict:
-    return {k: p.get(k) for k in ["id", "ref", "pack_id", "pack_name", "quote", "status", "razorpay_order_id", "razorpay_payment_id",
+    return {k: p.get(k) for k in ["id", "ref", "purpose", "pack_id", "pack_name", "quote", "status", "razorpay_order_id", "razorpay_payment_id",
                                   "created_at", "updated_at", "paid_at", "failure_reason", "cashback_granted", "cashback_note",
                                   "ledger_ids", "refunds", "user_id", "user_email"]}
 
@@ -380,6 +432,10 @@ async def settle_payment(pay: dict, rp_payment_id: str, source: str) -> dict:
                                                     {"$set": {"settle_state": "settling", "razorpay_payment_id": rp_payment_id}})
     if not claimed:
         return await db.payments.find_one({"id": pay["id"]}, {"_id": 0})
+    if pay.get("purpose") == "plan":
+        return await activate_plan_purchase(pay, rp_payment_id, source)
+    if pay.get("purpose") in PURPOSE_HANDLERS:
+        return await PURPOSE_HANDLERS[pay["purpose"]](pay, rp_payment_id, source)
     q, p = pay["quote"], pay["pack_snapshot"]
     ids = []
     e = await post_entry(pay["user_id"], "topup_credit", "paid", q["credit_amount"], f"pay:{pay['id']}:paid",
@@ -695,9 +751,12 @@ async def create_booking(body: BookingIn, u: dict = Depends(customer_dep)):
     await db.bookings.update_one({"id": bid}, {"$set": {"status": "confirmed", "payment_status": "paid", "updated_at": now_iso(),
                                  "debit": {"promo": d["promo"], "paid": d["paid"]}, "ledger_ids": [e["id"] for e in d["entries"]]},
                                  "$push": {"timeline": {"status": "confirmed", "at": now_iso(), "by": "system", "note": "Paid from wallet"}}})
-    await db.earnings.insert_one({"id": new_id(), "expert_id": s["expert_id"], "booking_id": bid, "booking_ref": ref,
+    cm = await commission_for(s["expert_id"], "booking", utcnow())
+    camt = amount * cm["rate"] // 100
+    await db.earnings.insert_one({"id": new_id(), "expert_id": s["expert_id"], "booking_id": bid, "booking_ref": ref, "source": "booking",
                                   "service_title": s["title"], "gross": amount, "funded": {"promo": d["promo"], "paid": d["paid"]},
-                                  "deductions": [], "net": amount, "status": "awaiting_completion", "payout_status": "not_paid",
+                                  "commission": {**cm, "amount": camt}, "deductions": [], "net": amount - camt,
+                                  "status": "awaiting_completion", "payout_status": "not_paid",
                                   "created_at": now_iso(), "updated_at": now_iso()})
     return booking_view(await db.bookings.find_one({"id": bid}, {"_id": 0}), "customer")
 
@@ -769,9 +828,23 @@ async def refund_booking(b: dict, amount: int, note: str, by: str) -> dict:
                                  "$push": {"ledger_ids": {"$each": ids}}})
     er = await db.earnings.find_one({"booking_id": b["id"]})
     if er:
-        net = max(0, er["gross"] - upd["refunded_amount"])
-        await db.earnings.update_one({"booking_id": b["id"]}, {"$push": {"deductions": {"type": "customer_refund", "amount": amount, "ref": rid, "at": now_iso()}},
-                                     "$set": {"net": net, "status": "reversed" if net == 0 else er["status"], "updated_at": now_iso()}})
+        remaining = max(0, er["gross"] - upd["refunded_amount"])
+        rate = (er.get("commission") or {}).get("rate", 0)
+        net = remaining - remaining * rate // 100
+        if er.get("payout_status") == "paid":
+            # Already settled: keep the paid record intact and carry a traceable clawback into the next payout.
+            await db.earnings.insert_one({"id": new_id(), "expert_id": er["expert_id"], "source": "adjustment", "booking_ref": er.get("booking_ref"),
+                                          "service_title": f"Refund adjustment: {er.get('service_title')}", "gross": 0, "commission": {"rate": 0, "basis": "adjustment", "amount": 0},
+                                          "deductions": [{"type": "customer_refund", "amount": amount, "ref": rid, "at": now_iso()}], "net": net - er["net"],
+                                          "related_earning_id": er["id"], "status": "preliminary", "payout_status": "not_paid", "earned_at": now_iso(),
+                                          "created_at": now_iso(), "updated_at": now_iso()})
+        else:
+            await db.earnings.update_one({"booking_id": b["id"]}, {"$push": {"deductions": {"type": "customer_refund", "amount": amount, "ref": rid, "at": now_iso()}},
+                                         "$set": {"net": net, "commission.amount": remaining * rate // 100, "status": "reversed" if remaining == 0 else er["status"], "updated_at": now_iso()}})
+            if er.get("payout_id"):
+                total = sum(e["net"] for e in await db.earnings.find({"payout_id": er["payout_id"]}, {"net": 1}).to_list(5000))
+                await db.payouts.update_one({"id": er["payout_id"]}, {"$set": {"amount": total, "updated_at": now_iso()},
+                                            "$push": {"history": {"status": "amount_adjusted", "at": now_iso(), "by": "system", "reason": f"Customer refund {rid} on {b['ref']}"}}})
     return await db.bookings.find_one({"id": b["id"]}, {"_id": 0})
 
 
@@ -784,7 +857,7 @@ async def transition(b: dict, frm: List[str], to: str, by: str, note: str = "", 
     if to in ("cancelled", "rejected"):
         await db.slot_locks.delete_many({"booking_id": b["id"]})
     if to == "completed":
-        await db.earnings.update_one({"booking_id": b["id"], "status": "awaiting_completion"}, {"$set": {"status": "preliminary", "updated_at": now_iso()}})
+        await db.earnings.update_one({"booking_id": b["id"], "status": "awaiting_completion"}, {"$set": {"status": "preliminary", "earned_at": now_iso(), "updated_at": now_iso()}})
     res.pop("_id", None)
     return res
 
@@ -839,14 +912,6 @@ async def admin_resolve(bid: str, body: ResolveIn, admin: dict = Depends(admin_d
             b2 = await transition(b2, [b2["status"]], "cancelled", "admin", body.note)
     await audit(admin, f"booking_{body.decision}", b["ref"], body.model_dump())
     return booking_view(b2, "admin")
-
-
-@router.get("/expert/earnings")
-async def expert_earnings(u: dict = Depends(expert_dep)):
-    items = await db.earnings.find({"expert_id": u["id"]}, {"_id": 0}).sort("created_at", -1).to_list(1000)
-    pre = sum(e["net"] for e in items if e["status"] == "preliminary")
-    wait = sum(e["net"] for e in items if e["status"] == "awaiting_completion")
-    return {"items": items, "summary": {"preliminary": pre, "awaiting_completion": wait, "available_for_payout": 0, "paid_out": 0}}
 
 
 # ---------------------------------------------------------------------------
@@ -1041,4 +1106,4 @@ async def finance_startup():
     await db.slot_locks.create_index([("expert_id", 1), ("unit_start", 1)], unique=True)
     await db.pack_redemptions.create_index([("pack_id", 1), ("user_id", 1)], unique=True)
     await db.wallet_locks.create_index("user_id", unique=True)
-    await db.earnings.create_index("booking_id", unique=True)
+    await db.earnings.create_index("booking_id", unique=True, partialFilterExpression={"booking_id": {"$type": "string"}}, name="booking_id_partial")
