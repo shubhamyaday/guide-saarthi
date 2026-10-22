@@ -6,62 +6,64 @@ import { Appearance, StyleSheet } from "react-native";
 export type ColorScheme = "light" | "dark";
 
 const dark = {
-  surface: "#140D2E",
-  onSurface: "#FFF8EB",
-  surfaceSecondary: "#1E1640",
-  onSurfaceSecondary: "#F6EFDF",
-  surfaceTertiary: "#2A1F4C",
-  onSurfaceTertiary: "#FFF8EB",
-  surfaceInverse: "#FFF8EB",
-  onSurfaceInverse: "#140D2E",
-  muted: "#9892A6",
+  // Saarthi light palette (name kept for compatibility)
+  surface: "#FFF8EA",
+  onSurface: "#29233A",
+  surfaceSecondary: "#FFFFFF",
+  onSurfaceSecondary: "#4A4358",
+  surfaceTertiary: "#FBF4E6",
+  onSurfaceTertiary: "#29233A",
+  surfaceInverse: "#29233A",
+  onSurfaceInverse: "#FFF8EA",
+  muted: "#7A7287",
 
-  brand: "#38216B",
-  onBrand: "#FFF8EB",
-  brandPrimary: "#D9A441",
-  onBrandPrimary: "#140D2E",
-  brandSecondary: "#FFE6A0",
-  onBrandSecondary: "#140D2E",
-  brandTertiary: "#8C5728",
-  onBrandTertiary: "#FFF8EB",
+  brand: "#2456A6",
+  onBrand: "#FFFFFF",
+  brandPrimary: "#F4C45E",
+  onBrandPrimary: "#29233A",
+  brandSecondary: "#8A5A12",
+  onBrandSecondary: "#FFFFFF",
+  brandTertiary: "#E9D8B8",
+  onBrandTertiary: "#29233A",
+  link: "#2456A6",
 
-  lavender: "#B9A2E8",
-  cream: "#F6EFDF",
-  charcoal: "#211D2B",
-  goldSoft: "rgba(217,164,65,0.14)",
-  purpleSoft: "rgba(56,33,107,0.55)",
-  scrim: "rgba(20,13,46,0.92)",
-  overlay: "rgba(8,5,20,0.72)",
+  lavender: "#2456A6",
+  cream: "#3A3348",
+  charcoal: "#29233A",
+  goldSoft: "#FDF0D2",
+  purpleSoft: "#EAF0FA",
+  scrim: "rgba(255,255,255,0.97)",
+  overlay: "rgba(41,35,58,0.45)",
 
-  success: "#27966B",
-  onSuccess: "#FFF8EB",
-  successSoft: "rgba(39,150,107,0.18)",
-  warning: "#D9A441",
-  onWarning: "#140D2E",
-  error: "#D94B4B",
-  onError: "#FFF8EB",
-  errorSoft: "rgba(217,75,75,0.16)",
-  info: "#B9A2E8",
-  onInfo: "#140D2E",
+  success: "#1F8A5B",
+  onSuccess: "#FFFFFF",
+  successSoft: "#E9F4ED",
+  warning: "#B7791F",
+  onWarning: "#FFFFFF",
+  error: "#C43D3D",
+  onError: "#FFFFFF",
+  errorSoft: "#FBE9E9",
+  info: "#2456A6",
+  onInfo: "#FFFFFF",
 
-  border: "#2A1F4C",
-  borderStrong: "#D9A441",
-  divider: "#251C45",
+  border: "#E9D8B8",
+  borderStrong: "#F4C45E",
+  divider: "#F1E6D0",
 };
 
 export type ThemeColors = typeof dark;
 
-export const defaultScheme = "dark" satisfies ColorScheme;
-export const themes: { light?: ThemeColors; dark: ThemeColors } = { dark };
+export const defaultScheme = "light" satisfies ColorScheme;
+export const themes: { light: ThemeColors; dark: ThemeColors } = { light: dark, dark };
 export const colors = dark;
 
 export function setColorScheme(scheme: ColorScheme | null) {
   Appearance.setColorScheme?.(scheme ?? "unspecified");
 }
-setColorScheme?.("dark");
+setColorScheme?.("light");
 
 export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
-  return { scheme: "dark", colors: dark };
+  return { scheme: "light", colors: dark };
 }
 
 export const fonts = {

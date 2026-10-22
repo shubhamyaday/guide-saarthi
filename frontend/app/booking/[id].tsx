@@ -139,7 +139,7 @@ function BookingDetail() {
               {b.earning.deductions.map((d: any, i: number) => (
                 <View key={i} style={styles.between}><Txt variant="caption">{d.type === "customer_refund" ? "Customer refund" : d.type}</Txt><Txt variant="caption">−{formatPaise(d.amount)}</Txt></View>
               ))}
-              <View style={styles.between}><Txt variant="h3">Preliminary earnings</Txt><Txt variant="h3" color={colors.brandPrimary}>{formatPaise(b.earning.net)}</Txt></View>
+              <View style={styles.between}><Txt variant="h3">Preliminary earnings</Txt><Txt variant="h3" color={colors.link}>{formatPaise(b.earning.net)}</Txt></View>
               <Txt variant="caption">{EARN_LABEL[b.earning.status] ?? b.earning.status} · Payout: not paid. Commission & payouts arrive in a later phase.</Txt>
             </Card>
           )}

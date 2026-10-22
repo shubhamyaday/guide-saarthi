@@ -29,7 +29,7 @@ export default function RootLayout() {
             <KeyboardProvider>
               <AuthProvider>
                 <ToastProvider>
-                  <StatusBar style="light" />
+                  <StatusBar style="dark" />
                   <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
                 </ToastProvider>
               </AuthProvider>

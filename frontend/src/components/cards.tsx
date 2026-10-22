@@ -106,7 +106,7 @@ export function ExpertCard({ e, compact }: { e: PublicExpert; compact?: boolean 
         <View style={s.priceRow}>
           {e.call_rate !== null && (
             <View style={s.rate}>
-              <Ionicons name="call-outline" size={13} color={colors.brandPrimary} />
+              <Ionicons name="call-outline" size={13} color={colors.link} />
               <Txt variant="caption" color={colors.brandSecondary}>
                 {formatINR(e.call_rate)}/min
               </Txt>
@@ -114,7 +114,7 @@ export function ExpertCard({ e, compact }: { e: PublicExpert; compact?: boolean 
           )}
           {e.chat_rate !== null && (
             <View style={s.rate}>
-              <Ionicons name="chatbubble-outline" size={13} color={colors.brandPrimary} />
+              <Ionicons name="chatbubble-outline" size={13} color={colors.link} />
               <Txt variant="caption" color={colors.brandSecondary}>
                 {formatINR(e.chat_rate)}/min
               </Txt>
@@ -144,7 +144,7 @@ export function ServiceCard({ svc, showExpert = true, wide }: { svc: PublicServi
     >
       <View style={s.svcTop}>
         <View style={s.svcIcon}>
-          <Ionicons name={info.icon as any} size={18} color={colors.brandPrimary} />
+          <Ionicons name={info.icon as any} size={18} color={colors.link} />
         </View>
         <Badge label={info.short} tone="info" />
       </View>
@@ -160,7 +160,7 @@ export function ServiceCard({ svc, showExpert = true, wide }: { svc: PublicServi
           by {svc.expert.full_name}
         </Txt>
       )}
-      <Txt variant="h3" color={colors.brandPrimary}>
+      <Txt variant="h3" color={colors.link}>
         {priceLabel(svc)}
       </Txt>
     </Pressable>

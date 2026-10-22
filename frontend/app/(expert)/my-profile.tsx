@@ -248,7 +248,7 @@ export default function MyProfile() {
 
       <Sheet visible={!!perm} onClose={() => setPerm(null)} title="Photo access" testID="photo-permission-sheet">
         <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
-          <Ionicons name="images-outline" size={28} color={colors.brandPrimary} />
+          <Ionicons name="images-outline" size={28} color={colors.link} />
           <Txt variant="body" style={{ flex: 1 }}>
             {perm === "settings"
               ? "Photo access is turned off. Enable it in Settings to choose a profile photo."

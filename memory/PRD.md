@@ -32,3 +32,8 @@ Build Saarthi MVP: mobile-first multi-category expert marketplace (Astrology, Ta
 ## Backlog next
 - P0: Prompt 3 — Agora voice and chat sessions with per-minute billing
 - P1: switch to rzp_test keys for staging; commission/Zero Commission plans; payouts
+
+## Branding update — light theme (2026-10-22)
+- theme.ts switched to Warm Ivory, Sunrise Gold, Krishna Blue, Soft Sand, Charcoal Plum and Sage Mist. Links, selected chips, tabs and toggles use blue; primary buttons use gold.
+- New light logo (assets/images/logo.png; old one kept as logo-dark-legacy.png) and portrait splash (splash-full.jpg) shown while the session loads. Blue home hero banner. Checkout page restyled.
+- UI tested across all roles (iteration_3). No logic changes.

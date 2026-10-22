@@ -60,7 +60,7 @@ export default function Wallet() {
         </View>
         <View style={{ alignItems: "flex-end" }}>
           <Txt variant="caption">Pay</Txt>
-          <Txt variant="h2" color={colors.brandPrimary}>{formatPaise(p.quote.total_payable)}</Txt>
+          <Txt variant="h2" color={colors.link}>{formatPaise(p.quote.total_payable)}</Txt>
           <Txt variant="caption">incl. fees & taxes</Txt>
         </View>
       </View>
@@ -85,25 +85,25 @@ export default function Wallet() {
       ) : (
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: bottomChrome + spacing.xl }]}
-          refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={w.isRefetching} onRefresh={refresh} />}
+          refreshControl={<RefreshControl tintColor={colors.link} refreshing={w.isRefetching} onRefresh={refresh} />}
         >
           <View style={styles.balance} testID="wallet-balance-card">
-            <Txt variant="caption" color={colors.brandSecondary}>Available balance</Txt>
+            <Txt variant="caption" color={colors.onSurfaceSecondary}>Available balance</Txt>
             <Txt variant="display" testID="wallet-balance-total">{formatPaise(w.data.balance.total)}</Txt>
             <View style={styles.split}>
               <View>
-                <Txt variant="caption">Paid credit</Txt>
+                <Txt variant="caption" color={colors.onSurfaceSecondary}>Paid credit</Txt>
                 <Txt variant="h3" testID="wallet-balance-paid">{formatPaise(w.data.balance.paid)}</Txt>
               </View>
               <View>
-                <Txt variant="caption">Promotional cashback</Txt>
+                <Txt variant="caption" color={colors.onSurfaceSecondary}>Promotional cashback</Txt>
                 <Txt variant="h3" color={colors.brandSecondary} testID="wallet-balance-promo">{formatPaise(w.data.balance.promo)}</Txt>
               </View>
             </View>
             {w.data.promo_lots.filter((l: any) => l.expires_at).slice(0, 2).map((l: any) => (
-              <Txt key={l.lot_id} variant="caption">{formatPaise(l.remaining)} cashback expires {formatIST(l.expires_at)}</Txt>
+              <Txt key={l.lot_id} variant="caption" color={colors.onSurfaceSecondary}>{formatPaise(l.remaining)} cashback expires {formatIST(l.expires_at)}</Txt>
             ))}
-            <Txt variant="caption">
+            <Txt variant="caption" color={colors.onSurfaceSecondary}>
               Spending order: cashback first (up to {w.data.settings.promo_max_usage_percent}% of a booking), then paid credit. Cashback can't be withdrawn.
             </Txt>
           </View>
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.divider },
   content: { padding: spacing.lg, gap: spacing.lg, maxWidth: 720, width: "100%", alignSelf: "center" },
-  balance: { backgroundColor: colors.brand, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.sm, borderWidth: 1, borderColor: "rgba(217,164,65,0.35)" },
+  balance: { backgroundColor: colors.brandPrimary, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.sm, borderWidth: 1, borderColor: "#E9D8B8" },
   split: { flexDirection: "row", justifyContent: "space-between" },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md },
   recommended: { borderColor: colors.brandPrimary, borderWidth: 1.5 },

@@ -40,7 +40,7 @@ export default function Login() {
 
   return (
     <View style={styles.root}>
-      <LinearGradient colors={[colors.brand, colors.surface, colors.surface]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={["#FCE3A8", "#FFF3DC", colors.surface]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"
@@ -88,7 +88,7 @@ export default function Login() {
             returnKeyType="go"
           />
           <Pressable testID="login-forgot-password-link" onPress={() => router.push("/forgot-password")} style={styles.forgot}>
-            <Txt variant="label" color={colors.brandPrimary}>
+            <Txt variant="label" color={colors.link}>
               Forgot password?
             </Txt>
           </Pressable>
@@ -98,7 +98,7 @@ export default function Login() {
         <View style={styles.footer}>
           <Txt variant="body">New to Saarthi?</Txt>
           <Pressable testID="login-register-link" onPress={() => router.push("/register")} hitSlop={8}>
-            <Txt variant="h3" color={colors.brandPrimary}>
+            <Txt variant="h3" color={colors.link}>
               Create an account
             </Txt>
           </Pressable>
@@ -112,12 +112,12 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: spacing.xl, gap: spacing.xl, maxWidth: 480, width: "100%", alignSelf: "center" },
   brand: { alignItems: "center", gap: spacing.xs },
-  logo: { width: 150, height: 150, marginBottom: spacing.sm, borderRadius: 75, borderWidth: 1, borderColor: "rgba(217,164,65,0.4)" },
+  logo: { width: 150, height: 150, marginBottom: spacing.sm, borderRadius: 75, borderWidth: 1, borderColor: "#E9D8B8" },
   card: {
-    backgroundColor: "rgba(30,22,64,0.85)",
+    backgroundColor: "#FFFFFF",
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: "rgba(217,164,65,0.25)",
+    borderColor: "#E9D8B8",
     padding: spacing.xl,
     gap: spacing.lg,
   },

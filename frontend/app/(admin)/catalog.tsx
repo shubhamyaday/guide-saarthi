@@ -107,7 +107,7 @@ export default function Catalog() {
             }
             renderItem={({ item: c }) => (
               <Card testID={`admin-category-${c.slug}`} style={styles.row}>
-                <Ionicons name={(c.icon || "sparkles-outline") as any} size={22} color={colors.brandPrimary} />
+                <Ionicons name={(c.icon || "sparkles-outline") as any} size={22} color={colors.link} />
                 <View style={{ flex: 1 }}>
                   <Txt variant="h3">{c.name}</Txt>
                   <Txt variant="caption" numberOfLines={1}>
@@ -139,7 +139,7 @@ export default function Catalog() {
                   {s.hidden && <Badge label="Hidden" tone="error" />}
                   {featured.includes(s.id) && <Badge label="Popular" tone="gold" />}
                 </View>
-                <Txt variant="h3" color={colors.brandPrimary}>
+                <Txt variant="h3" color={colors.link}>
                   {priceLabel(s)}
                 </Txt>
               </View>

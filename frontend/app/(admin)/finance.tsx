@@ -49,7 +49,7 @@ export default function Finance() {
         {LINKS.map((l) => (
           <Pressable key={l.href} testID={`finance-link-${l.href.split("/").pop()}`} onPress={() => router.push(l.href as any)}>
             <Card style={styles.row}>
-              <Ionicons name={l.icon as any} size={22} color={colors.brandPrimary} />
+              <Ionicons name={l.icon as any} size={22} color={colors.link} />
               <View style={{ flex: 1 }}>
                 <Txt variant="h3">{l.title}</Txt>
                 <Txt variant="caption">{l.caption}</Txt>

@@ -1,0 +1,37 @@
+{
+  "summary": "Saarthi light-palette redesign (UI-only) tested across all requested roles and screens at 390x844 (mobile) and 1280x800 (desktop). Theme is applied consistently: Warm Ivory #FFF8EA backgrounds everywhere, Sunrise Gold #F4C45E primary CTAs (Sign in, Explore experts, Create expert, Add category, Adjust, New service, Pay ₹500, New), Krishna Blue #2456A6 for links, selected tabs/chips, outline buttons & secondary actions (Forgot password?, Create an account, Explore chips when selected, Edit, Unpublish, Support, Search), Soft Sand #E9D8B8 borders/inputs, Charcoal Plum #29233A for body text, Sage Mist #E9F4ED success chip (Active/Approved). No dark-indigo surfaces, no white/ivory text on light backgrounds, no gold text on pale-gold surfaces, no horizontal overflow (scrollWidth==clientWidth at both viewports), no React red screen. Grep of /app/frontend/{app,src} confirms no leftover old dark hex (#1A1B3A/#0B0D2A/#191434/indigo/midnight) outside the theme.ts comment. Flows exercised: (/) splash → /login redirect, /register readable, customer login→/home with blue hero banner + chariot logo on right + 'Explore experts' gold CTA + category circles with blue icons, /explore (blue 'Astrology' chip selected on tap, blue Experts/All languages tabs), /bookings with Confirmed(blue soft)/Cancelled(red soft) chips, /wallet (gold Soft-Sand balance card with ₹40 total, Starter 500 Recommended + One-time offer pack, Review & pay sheet opens showing ₹500 breakdown + '+₹50' cashback, LIVE Razorpay payment NOT completed), /account loads, expert profile card with Call/Chat tiles, service detail Book path reachable. Expert login→/dashboard (Approved green chip, Edit profile outline blue, Available-now toggle), /expert-bookings earnings summary (Preliminary ₹0, Awaiting ₹1,010, Payout ₹0), /services (Published green, Unpublish blue, Archive muted), /my-profile editable. Admin login→/overview stat tiles + gold Create expert / blue Support, /experts (blue avatar fallback OK, Pending yellow / Approved green / Suspended red chips), /catalog (categories with Active green, Edit outline blue, gold Add category), /finance (Razorpay 'Configured · LIVE' blue soft badge + 'LIVE keys are active — payments charge real money' red warning), /admin/packs (reorder arrows, Recommended gold, One-time blue soft), /admin/finance-settings (No fee / Tax on platform fee blue selected), /admin/payments (status chips), /admin/ledger (gold Adjust CTA, blue Search, green +₹ credits, red -₹ debits, blue Paid-credit chip, gold Promotional chip), /admin/bookings, /admin/customers (Reset password outline blue, Suspend red), /admin/audit. One minor contrast issue found on the Wallet balance card helper lines (muted #7A7287 on Soft Sand #E9D8B8 ≈ 3.1:1, borderline WCAG AA Large); recommend forcing color={colors.onBrandTertiary}.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Wallet balance card (/wallet)", "issue": "Caption lines 'Spending order: cashback first...', 'Paid credit', 'Promotional cashback' labels, and 'cashback expires ...' render in muted purple-grey (muted #7A7287) on Soft Sand gold brandTertiary — contrast ~3.1:1, borderline WCAG AA Large. Set explicit color={colors.onBrandTertiary} (or onSurface #29233A) on those <Txt variant='caption'> nodes in /app/frontend/app/(customer)/wallet.tsx lines 95, 99, 104, 106.", "testID": "wallet-balance-card", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/wallet", "issues": ["Secondary labels on Soft-Sand gold balance card inherit `muted` color — bump to onBrandTertiary for AA compliance."]}
+    ],
+    "react_native_issues": [
+      {"component": "ui.tsx shadow* styles", "issue": "Console warning on every screen: '\"shadow*\" style props are deprecated. Use \"boxShadow\".' — RN Web 0.19+ deprecation. Replace shadowColor/shadowOffset/shadowOpacity/shadowRadius with boxShadow in /app/frontend/src/components/ui.tsx and theme shadow helpers. Non-blocking but noisy."}
+    ]
+  },
+  "test_report_links": [
+    "/app/test_reports/iteration_2.json",
+    "/app/test_reports/pytest/phase2_results.xml"
+  ],
+  "action_items": [
+    "(LOW, visual polish) In /app/frontend/app/(customer)/wallet.tsx, add explicit color={colors.onBrandTertiary} (or colors.onSurface) to the <Txt variant='caption'> nodes rendering 'Paid credit', 'Promotional cashback', 'cashback expires…' and the 'Spending order: cashback first…' line so they are not inherited as `muted` on the Soft Sand gold card.",
+    "(LOW) Replace deprecated shadow* style props in /app/frontend/src/components/ui.tsx (and anywhere else they appear) with the single `boxShadow` RN-Web prop to silence console warnings.",
+    "(Carryover from iter 2) Add data-testid to login-email / login-password / login-submit on /login — still relying on text selector 'Sign in'."
+  ],
+  "critical_code_review_comments": [
+    "theme.ts: `defaultScheme='light'`, `themes.dark===themes.light`, and `useTheme()` hard-codes scheme='light'. Clean approach — single light palette, no accidental dark fallback. OK.",
+    "theme.ts: `brandSecondary` is set to #8A5A12 (deep brown-gold). It is used as the 'Available balance' caption color on the balance card. Contrast on #E9D8B8 is acceptable (~4.1:1) — passes AA Large. Keep.",
+    "theme.ts: `cream` was previously #FDF7E7 but is now #3A3348 (dark). If any consumer still relies on `cream` as a light surface, it will render dark on light. Grep shows no consumers of `colors.cream` in app/* — safe for now, but consider removing the stale key."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100% of requested screens rendered; 1 LOW contrast polish issue"},
+  "seed_data_creation": "None — pure UI test. Did not complete any Razorpay payment (LIVE keys preserved).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Screenshots at /root/.emergent/automation_output/20261022_144726, 20261022_144834, 20261022_145112, 20261022_145412 cover customer/expert/admin flows at mobile and desktop. For next iteration, run `grep -rn \"#1A1B3A\\|#0B0D2A\\|#191434\\|midnight\\|indigo\" /app/frontend/app /app/frontend/src` to confirm no regressions. Session persists across page reloads — tests switching accounts must `localStorage.clear()` + reload /login before filling credentials.",
+  "rca_of_issue": "No product bugs; the only issue is a design-token inheritance choice on the wallet balance card. React Native Text defaults to the ambient Text color (not surface color). Inside the gold brandTertiary balance card, the <Txt variant='caption'> helper nodes do not pass an explicit color, so they fall back to the component default (muted #7A7287) which is tuned for ivory surfaces, not Soft-Sand gold. Fix: pass `color={colors.onBrandTertiary}` (or onSurface) on those four Txt caption nodes in wallet.tsx lines 95/99/104/106."
+}

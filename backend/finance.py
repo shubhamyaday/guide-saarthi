@@ -465,9 +465,9 @@ async def my_payments(u: dict = Depends(customer_dep)):
 
 
 CHECKOUT_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Saarthi Payment</title><style>body{margin:0;background:#140D2E;color:#FFF8EB;font-family:sans-serif;display:flex;
+<title>Saarthi Payment</title><style>body{margin:0;background:#FFF8EA;color:#29233A;font-family:sans-serif;display:flex;
 min-height:100vh;align-items:center;justify-content:center;text-align:center}.c{padding:24px;max-width:360px}
-button{background:#D9A441;color:#140D2E;border:0;border-radius:999px;padding:14px 28px;font-size:16px;margin-top:16px}</style>
+button{background:#F4C45E;color:#29233A;border:0;border-radius:999px;padding:14px 28px;font-size:16px;margin-top:16px}</style>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script></head><body><div class="c"><h2>Saarthi</h2>
 <p id="m">Opening secure payment for __AMOUNT__...</p><button id="b" onclick="go()">Pay __AMOUNT__</button></div><script>
 var D=__DATA__;function send(t,x){var s=JSON.stringify({type:t,detail:x||null});
@@ -475,7 +475,7 @@ try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(s)}catch(e)
 function ev(e,x){fetch('/api/payments/client-event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:D.t,event:e,detail:x||''})})}
 function msg(t){document.getElementById('m').innerText=t}
 var rz=new Razorpay({key:D.key,amount:D.amount,currency:'INR',name:'Saarthi',description:D.desc,order_id:D.order,
-prefill:{email:D.email},theme:{color:'#D9A441'},handler:function(r){msg('Verifying payment...');
+prefill:{email:D.email},theme:{color:'#2456A6'},handler:function(r){msg('Verifying payment...');
 fetch('/api/payments/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({t:D.t},r))})
 .then(function(x){return x.json().then(function(j){if(x.ok&&j.status==='paid'){msg('Payment verified. Returning to Saarthi...');send('paid')}
 else{msg('Payment received, confirmation pending. You can return to the app.');send('pending')}})}).catch(function(){msg('Could not confirm yet. Return to the app to check status.');send('pending')})},
@@ -493,7 +493,7 @@ async def checkout_page(pid: str, t: str):
         raise HTTPException(403, "Checkout link expired. Please start again from the app.")
     pay = await db.payments.find_one({"id": pid}, {"_id": 0})
     if not pay or pay["status"] == "paid":
-        return HTMLResponse("<body style='background:#140D2E;color:#FFF8EB;font-family:sans-serif;text-align:center;padding:40px'>This payment is already complete. Return to Saarthi.</body>")
+        return HTMLResponse("<body style='background:#FFF8EA;color:#29233A;font-family:sans-serif;text-align:center;padding:40px'>This payment is already complete. Return to Saarthi.</body>")
     amt = f"₹{pay['quote']['total_payable'] / 100:,.2f}"
     data = {"key": RZP_KEY_ID, "amount": pay["quote"]["total_payable"], "order": pay["razorpay_order_id"], "t": t,
             "desc": pay["pack_name"], "email": pay["user_email"]}

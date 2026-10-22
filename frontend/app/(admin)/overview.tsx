@@ -16,7 +16,7 @@ import { Button, Card, EmptyState, ErrorView, IconButton, LoadingView, SectionHe
 function Kpi({ label, value, icon, testID, onPress }: { label: string; value: number; icon: any; testID: string; onPress?: () => void }) {
   return (
     <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [styles.kpi, { opacity: pressed ? 0.85 : 1 }]}>
-      <Ionicons name={icon} size={20} color={colors.brandPrimary} />
+      <Ionicons name={icon} size={20} color={colors.link} />
       <Txt variant="title">{value}</Txt>
       <Txt variant="caption">{label}</Txt>
     </Pressable>
@@ -56,7 +56,7 @@ export default function Overview() {
       ) : (
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: bottomChrome + spacing.xl }]}
-          refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={sum.isRefetching} onRefresh={() => (sum.refetch(), pending.refetch())} />}
+          refreshControl={<RefreshControl tintColor={colors.link} refreshing={sum.isRefetching} onRefresh={() => (sum.refetch(), pending.refetch())} />}
         >
           <View style={styles.grid}>
             <Kpi testID="kpi-customers" label="Customers" value={s.customers} icon="person-outline" onPress={() => router.push("/admin/customers")} />

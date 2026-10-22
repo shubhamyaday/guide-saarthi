@@ -47,7 +47,7 @@ export function BookingRow({ b, showCustomer }: { b: any; showCustomer?: boolean
       <Card>
         <View style={st.between}>
           <Badge label={s.label} tone={s.tone} testID={`booking-status-${b.id}`} />
-          <Txt variant="h3" color={colors.brandPrimary}>
+          <Txt variant="h3" color={colors.link}>
             {formatPaise(b.amount)}
           </Txt>
         </View>
@@ -75,7 +75,7 @@ export function PaymentRow({ p, onPress, showUser }: { p: any; onPress?: () => v
       <Card>
         <View style={st.between}>
           <Badge label={PAYMENT_STATUS[p.status] ?? p.status} tone={tone as any} />
-          <Txt variant="h3" color={colors.brandPrimary}>
+          <Txt variant="h3" color={colors.link}>
             {formatPaise(p.quote?.total_payable)}
           </Txt>
         </View>
@@ -106,7 +106,7 @@ export function Breakdown({ q }: { q: any }) {
       ))}
       <View style={[st.between, st.total]}>
         <Txt variant="h3">Total payable</Txt>
-        <Txt variant="h3" color={colors.brandPrimary} testID="price-total-payable">
+        <Txt variant="h3" color={colors.link} testID="price-total-payable">
           {formatPaise(q.total_payable)}
         </Txt>
       </View>

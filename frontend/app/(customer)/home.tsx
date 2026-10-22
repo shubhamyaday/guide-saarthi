@@ -46,7 +46,7 @@ export default function HomeScreen() {
             </Txt>
           </View>
           <Pressable testID="home-account-button" onPress={() => router.push("/account")} hitSlop={8}>
-            <Ionicons name="person-circle-outline" size={34} color={colors.brandPrimary} />
+            <Ionicons name="person-circle-outline" size={34} color={colors.link} />
           </Pressable>
         </View>
         <Pressable testID="home-search-bar" onPress={() => router.push("/explore")} style={styles.search}>
@@ -64,13 +64,20 @@ export default function HomeScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: bottomChrome + spacing.xl, gap: spacing.xl }}
-          refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={q.isRefetching} onRefresh={() => q.refetch()} />}
+          refreshControl={<RefreshControl tintColor={colors.link} refreshing={q.isRefetching} onRefresh={() => q.refetch()} />}
         >
-          <LinearGradient colors={[colors.brand, colors.surfaceSecondary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-            <Txt variant="title" testID="home-greeting">
-              Namaste, {first}
-            </Txt>
-            <Txt variant="body">Choose a path, and we'll help you find the right guide for it.</Txt>
+          <LinearGradient colors={["#2456A6", "#1A3F7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero} testID="home-hero-banner">
+            <View style={{ flex: 1, gap: spacing.sm }}>
+              <Txt variant="title" color={colors.onBrand} testID="home-greeting">
+                Namaste, {first}
+              </Txt>
+              <Txt variant="body" color="#E6ECF8">Guidance for a brighter tomorrow. Choose a path and find the right guide.</Txt>
+              <Pressable testID="home-hero-explore" onPress={() => router.push("/explore")} style={styles.heroBtn}>
+                <Txt variant="label" color={colors.onBrandPrimary}>Explore experts</Txt>
+                <Ionicons name="arrow-forward" size={14} color={colors.onBrandPrimary} />
+              </Pressable>
+            </View>
+            <Image source={require("../../assets/images/logo.png")} style={styles.heroLogo} contentFit="contain" />
           </LinearGradient>
 
           <View style={{ gap: spacing.md }}>
@@ -84,7 +91,7 @@ export default function HomeScreen() {
                   style={({ pressed }) => [styles.cat, { opacity: pressed ? 0.8 : 1 }]}
                 >
                   <View style={styles.catIcon}>
-                    <Ionicons name={(c.icon || "sparkles-outline") as any} size={24} color={colors.brandPrimary} />
+                    <Ionicons name={(c.icon || "sparkles-outline") as any} size={24} color={colors.link} />
                   </View>
                   <Txt variant="caption" color={colors.onSurface} numberOfLines={2} style={{ textAlign: "center" }}>
                     {c.name}
@@ -149,7 +156,7 @@ export default function HomeScreen() {
                   title="Our experts"
                   right={
                     <Pressable testID="home-see-all-experts" onPress={() => router.push("/explore")} hitSlop={8}>
-                      <Txt variant="label" color={colors.brandPrimary}>
+                      <Txt variant="label" color={colors.link}>
                         See all
                       </Txt>
                     </Pressable>
@@ -192,7 +199,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  hero: { marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.sm, borderWidth: 1, borderColor: "rgba(217,164,65,0.25)" },
+  hero: { marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: radius.lg, padding: spacing.xl, flexDirection: "row", alignItems: "center", gap: spacing.md, overflow: "hidden" },
+  heroBtn: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingHorizontal: spacing.lg, height: 36, marginTop: spacing.xs },
+  heroLogo: { width: 96, height: 96, borderRadius: 48 },
   hList: { paddingHorizontal: spacing.lg, gap: spacing.md },
   cat: { width: 92, alignItems: "center", gap: spacing.sm },
   catIcon: {
@@ -201,7 +210,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     backgroundColor: colors.surfaceSecondary,
     borderWidth: 1,
-    borderColor: "rgba(217,164,65,0.35)",
+    borderColor: "#E9D8B8",
     alignItems: "center",
     justifyContent: "center",
   },

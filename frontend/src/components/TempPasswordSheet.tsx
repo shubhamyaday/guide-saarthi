@@ -20,7 +20,7 @@ export function TempPasswordSheet({ data, onClose }: { data: { email: string; pa
           {data?.email}
         </Txt>
         <Txt variant="caption">Temporary password</Txt>
-        <Txt variant="title" color={colors.brandPrimary} testID="temp-password-value" style={{ letterSpacing: 1 }}>
+        <Txt variant="title" color={colors.link} testID="temp-password-value" style={{ letterSpacing: 1 }}>
           {data?.password}
         </Txt>
       </View>

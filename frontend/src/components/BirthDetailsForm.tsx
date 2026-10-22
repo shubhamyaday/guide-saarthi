@@ -100,7 +100,7 @@ export function BirthDetailsForm({
         autoCapitalize="words"
       />
       <View style={st.privacy} testID="birth-privacy-note">
-        <Ionicons name="lock-closed-outline" size={18} color={colors.brandPrimary} />
+        <Ionicons name="lock-closed-outline" size={18} color={colors.link} />
         <Txt variant="caption" style={{ flex: 1 }} color={colors.onSurfaceSecondary}>
           Your birth details are private. They are never shared with experts automatically — you will choose what to share when you use a service.
         </Txt>

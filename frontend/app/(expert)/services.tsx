@@ -91,7 +91,7 @@ export default function Services() {
                     <StatusBadge status={s.status} testID={`my-service-status-${s.id}`} />
                     {s.hidden && <Badge label="Hidden by admin" tone="error" />}
                   </View>
-                  <Txt variant="h3" color={colors.brandPrimary}>
+                  <Txt variant="h3" color={colors.link}>
                     {priceLabel(s)}
                   </Txt>
                 </View>

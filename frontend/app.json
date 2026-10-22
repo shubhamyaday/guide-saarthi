@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
     "scheme": "saarthi",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.emergent.guidesaarthi.rj9axa",
@@ -17,7 +17,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/logo.png",
-        "backgroundColor": "#140D2E"
+        "backgroundColor": "#FFF8EA"
       },
       "package": "com.emergent.guidesaarthi.rj9axa"
     },
@@ -32,9 +32,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/logo.png",
-          "imageWidth": 200,
+          "imageWidth": 260,
           "resizeMode": "contain",
-          "backgroundColor": "#140D2E"
+          "backgroundColor": "#FFF8EA"
         }
       ],
       "expo-font",

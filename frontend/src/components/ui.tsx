@@ -100,7 +100,7 @@ export function Button({
         : variant === "success"
           ? colors.success
           : variant === "ghost"
-            ? colors.brandPrimary
+            ? colors.link
             : colors.onBrand;
   return (
     <Pressable
@@ -138,7 +138,7 @@ const b = StyleSheet.create({
     gap: spacing.sm,
   },
   small: { minHeight: 40, paddingHorizontal: spacing.lg },
-  ghost: { borderWidth: 1, borderColor: "rgba(217,164,65,0.45)" },
+  ghost: { borderWidth: 1, borderColor: colors.link, backgroundColor: colors.surfaceSecondary },
   text: { fontFamily: fonts.text, fontSize: 16, fontWeight: "500" },
   smallText: { fontSize: 14 },
 });
@@ -242,7 +242,7 @@ const f = StyleSheet.create({
     minHeight: 52,
   },
   multiBox: { alignItems: "flex-start" },
-  focused: { borderColor: colors.brandPrimary },
+  focused: { borderColor: colors.link },
   errorBox: { borderColor: colors.error },
   input: {
     flex: 1,
@@ -283,8 +283,8 @@ export function Chip({
         { opacity: pressed ? 0.75 : 1 },
       ]}
     >
-      {icon && <Ionicons name={icon} size={14} color={selected ? colors.onBrandPrimary : colors.brandSecondary} />}
-      <Text style={[c.text, { color: selected ? colors.onBrandPrimary : colors.onSurfaceSecondary }]} numberOfLines={1}>
+      {icon && <Ionicons name={icon} size={14} color={selected ? colors.onBrand : colors.link} />}
+      <Text style={[c.text, { color: selected ? colors.onBrand : colors.onSurfaceSecondary }]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -322,7 +322,7 @@ const c = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  selected: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
+  selected: { backgroundColor: colors.link, borderColor: colors.link },
   text: { fontFamily: fonts.text, fontSize: 13 },
   row: { flexGrow: 0, height: 56 },
   rowContent: { gap: spacing.sm, paddingHorizontal: spacing.lg, alignItems: "center" },
@@ -347,6 +347,11 @@ const cd = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.md,
+    shadowColor: "#8A6A2F",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
 });
 
@@ -363,8 +368,8 @@ export function Badge({
 }) {
   const map = {
     gold: [colors.goldSoft, colors.brandSecondary],
-    success: [colors.successSoft, "#5FD3A4"],
-    error: [colors.errorSoft, "#F08A8A"],
+    success: [colors.successSoft, colors.success],
+    error: [colors.errorSoft, colors.error],
     neutral: [colors.surfaceTertiary, colors.onSurfaceSecondary],
     info: [colors.purpleSoft, colors.lavender],
   } as const;
@@ -421,7 +426,7 @@ export function EmptyState({
   return (
     <View testID={testID} style={es.wrap}>
       <View style={es.icon}>
-        <Ionicons name={icon} size={30} color={colors.brandPrimary} />
+        <Ionicons name={icon} size={30} color={colors.link} />
       </View>
       <Txt variant="h2" style={es.center}>
         {title}
@@ -451,7 +456,7 @@ const es = StyleSheet.create({
 export function LoadingView({ testID = "loading-indicator" }: { testID?: string }) {
   return (
     <View testID={testID} style={lv.wrap}>
-      <ActivityIndicator size="large" color={colors.brandPrimary} />
+      <ActivityIndicator size="large" color={colors.link} />
     </View>
   );
 }
@@ -547,7 +552,7 @@ export function Avatar({ uri, name, size = 56, testID }: { uri?: string | null; 
       {uri ? (
         <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={200} />
       ) : (
-        <Text style={{ color: colors.brandSecondary, fontFamily: fonts.display, fontSize: size * 0.36 }}>{initials}</Text>
+        <Text style={{ color: colors.onBrand, fontFamily: fonts.display, fontSize: size * 0.36 }}>{initials}</Text>
       )}
     </View>
   );
@@ -571,7 +576,7 @@ const sec = StyleSheet.create({
 export function InfoRow({ icon, label, value }: { icon: IconName; label: string; value: React.ReactNode }) {
   return (
     <View style={ir.row}>
-      <Ionicons name={icon} size={18} color={colors.brandPrimary} />
+      <Ionicons name={icon} size={18} color={colors.link} />
       <View style={{ flex: 1 }}>
         <Txt variant="caption">{label}</Txt>
         {typeof value === "string" ? <Txt variant="body">{value}</Txt> : value}
@@ -609,9 +614,9 @@ export function ToggleRow({
 const tr = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 },
   track: { width: 50, height: 30, borderRadius: 15, backgroundColor: colors.surfaceTertiary, padding: 3, borderWidth: 1, borderColor: colors.border },
-  trackOn: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
+  trackOn: { backgroundColor: colors.link, borderColor: colors.link },
   thumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.muted },
-  thumbOn: { backgroundColor: colors.onBrandPrimary, transform: [{ translateX: 20 }] },
+  thumbOn: { backgroundColor: colors.onBrand, transform: [{ translateX: 20 }] },
 });
 
 // Bottom sheet style modal

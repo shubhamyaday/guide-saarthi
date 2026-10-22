@@ -13,7 +13,7 @@ export type TabDef = { name: string; label: string; icon: IconName; sf: string }
 export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
   if (usesNativeTabs) {
     return (
-      <NativeTabs tintColor={colors.brandPrimary}>
+      <NativeTabs tintColor={colors.link}>
         {tabs.map((t) => (
           <NativeTabs.Trigger key={t.name} name={t.name}>
             <NativeTabs.Trigger.Icon sf={t.sf as any} />
@@ -27,7 +27,7 @@ export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.brandPrimary,
+        tabBarActiveTintColor: colors.link,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.surfaceSecondary,

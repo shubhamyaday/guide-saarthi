@@ -45,7 +45,7 @@ function ServiceDetail() {
               <Txt variant="title" testID="service-title">
                 {s!.title}
               </Txt>
-              <Txt variant="title" color={colors.brandPrimary} testID="service-price">
+              <Txt variant="title" color={colors.link} testID="service-price">
                 {priceLabel(s!)}
               </Txt>
               <Txt variant="caption">{info!.label}</Txt>
@@ -84,7 +84,7 @@ function ServiceDetail() {
               {!dur && !s!.availability && !s!.instructions && <Txt variant="caption">No additional details provided.</Txt>}
             </Card>
             <View style={styles.privacy}>
-              <Ionicons name="lock-closed-outline" size={16} color={colors.brandPrimary} />
+              <Ionicons name="lock-closed-outline" size={16} color={colors.link} />
               <Txt variant="caption" color={colors.onSurfaceSecondary} style={{ flex: 1 }}>
                 When booking opens, you'll choose exactly which birth details to share with the expert for this service.
               </Txt>
@@ -95,7 +95,7 @@ function ServiceDetail() {
               <Button testID="service-book-button" title={`Book · ${priceLabel(s!)}`} style={{ flex: 1 }} onPress={() => router.push(`/book/${s!.id}`)} />
             ) : (
               <>
-                <Ionicons name="hourglass-outline" size={20} color={colors.brandPrimary} />
+                <Ionicons name="hourglass-outline" size={20} color={colors.link} />
                 <Txt variant="body" style={{ flex: 1 }}>
                   {user?.role === "customer" ? "Live per-minute calls and chats open in the next update." : "Only customers can book services."}
                 </Txt>
@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     backgroundColor: colors.scrim,
     borderTopWidth: 1,
-    borderTopColor: "rgba(217,164,65,0.3)",
+    borderTopColor: "#E9D8B8",
   },
 });

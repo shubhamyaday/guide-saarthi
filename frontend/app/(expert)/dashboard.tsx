@@ -70,7 +70,7 @@ export default function Dashboard() {
       ) : (
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: bottomChrome + spacing.xl }]}
-          refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={prof.isRefetching} onRefresh={() => (prof.refetch(), svcs.refetch())} />}
+          refreshControl={<RefreshControl tintColor={colors.link} refreshing={prof.isRefetching} onRefresh={() => (prof.refetch(), svcs.refetch())} />}
         >
           <Card style={styles.row}>
             <Avatar uri={mediaUrl(p.photo_url, true)} name={p.full_name} size={64} />
@@ -109,7 +109,7 @@ export default function Dashboard() {
           <Card testID="expert-profile-checklist">
             <View style={styles.between}>
               <Txt variant="h3">Profile completeness</Txt>
-              <Txt variant="label" color={colors.brandPrimary}>
+              <Txt variant="label" color={colors.link}>
                 {doneCount}/{checklist.length}
               </Txt>
             </View>

@@ -34,7 +34,7 @@ function ExpertProfile() {
       ) : (
         <>
           <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl, gap: spacing.lg }}>
-            <LinearGradient colors={[colors.brand, colors.surface]} style={styles.cover}>
+            <LinearGradient colors={["#FDEBC2", colors.surface]} style={styles.cover}>
               <Avatar testID="expert-profile-photo" uri={mediaUrl(e!.photo_url)} name={e!.full_name} size={104} />
               <View style={styles.center}>
                 <Txt variant="title" testID="expert-profile-name" style={{ textAlign: "center" }}>
@@ -53,12 +53,12 @@ function ExpertProfile() {
               </View>
               <View style={styles.rates}>
                 <View style={styles.rateBox} testID="expert-call-rate">
-                  <Ionicons name="call-outline" size={18} color={colors.brandPrimary} />
+                  <Ionicons name="call-outline" size={18} color={colors.link} />
                   <Txt variant="caption">Call</Txt>
                   <Txt variant="h3">{e!.call_rate !== null ? `${formatINR(e!.call_rate)}/min` : e!.call_enabled ? "Rate not set" : "Not offered"}</Txt>
                 </View>
                 <View style={styles.rateBox} testID="expert-chat-rate">
-                  <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.brandPrimary} />
+                  <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.link} />
                   <Txt variant="caption">Chat</Txt>
                   <Txt variant="h3">{e!.chat_rate !== null ? `${formatINR(e!.chat_rate)}/min` : e!.chat_enabled ? "Rate not set" : "Not offered"}</Txt>
                 </View>
@@ -105,7 +105,7 @@ function ExpertProfile() {
             )}
           </ScrollView>
           <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]} testID="expert-booking-coming-soon">
-            <Ionicons name="hourglass-outline" size={20} color={colors.brandPrimary} />
+            <Ionicons name="hourglass-outline" size={20} color={colors.link} />
             <Txt variant="body" style={{ flex: 1 }}>
               Open a service to book it with your wallet. Live per-minute calls and chats open in the next update.
             </Txt>
@@ -149,6 +149,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     backgroundColor: colors.scrim,
     borderTopWidth: 1,
-    borderTopColor: "rgba(217,164,65,0.3)",
+    borderTopColor: "#E9D8B8",
   },
 });

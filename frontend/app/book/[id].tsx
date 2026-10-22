@@ -157,5 +157,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   content: { padding: spacing.lg, gap: spacing.lg, maxWidth: 720, width: "100%", alignSelf: "center" },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  sticky: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.scrim, borderTopWidth: 1, borderTopColor: "rgba(217,164,65,0.3)" },
+  sticky: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.scrim, borderTopWidth: 1, borderTopColor: "#E9D8B8" },
 });

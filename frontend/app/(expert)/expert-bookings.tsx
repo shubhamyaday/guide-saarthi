@@ -26,7 +26,7 @@ export default function ExpertBookings() {
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <Txt variant="caption">Preliminary earnings</Txt>
-                <Txt variant="h3" color={colors.brandPrimary}>{formatPaise(s?.preliminary ?? 0)}</Txt>
+                <Txt variant="h3" color={colors.link}>{formatPaise(s?.preliminary ?? 0)}</Txt>
               </View>
               <View style={{ flex: 1 }}>
                 <Txt variant="caption">Awaiting completion</Txt>
