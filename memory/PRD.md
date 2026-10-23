@@ -80,3 +80,7 @@ Build Saarthi MVP: mobile-first multi-category expert marketplace (Astrology, Ta
 - Emergent-managed push (backend/push.py): POST /api/register-push (auth, own user only), send_push + push_incoming fired as background task on POST /api/sessions (channel incoming-calls, sound ring.wav, action_url /session/{id}).
 - Frontend: module-scope handler + Android channels in app/_layout.tsx; src/push.tsx PushManager (tap/cold-start routing, registration on login/app open, weekly settings nudge); ringing push dismissed when ringing stops.
 - app.json: expo-notifications plugin (sounds ring.wav), googleServicesFile, POST_NOTIFICATIONS. EMERGENT_PUSH_KEY=placeholder (set at deploy).
+
+## Iteration 9 — Session ratings (agent-tested 22/22)
+- backend/reviews.py: customers review ended paid sessions (call/chat/package), one per session, rating 1–5 + comment; expert rating_avg/count; public reviews list (masked names); admin hide/restore with reason + audit. Rating (≥3 reviews) is an organic ranking signal.
+- Frontend: review form on session receipt, Reviews tab + rating on expert profile, ★ on expert cards, /admin/reviews moderation.

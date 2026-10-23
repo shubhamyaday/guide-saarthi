@@ -15,6 +15,7 @@ import { colors, fonts, radius, spacing } from "@/src/theme";
 import { Guard } from "@/src/components/Guard";
 import { Badge, Button, Card, IconButton, LoadingView, ScreenHeader, Sheet, Field, Txt } from "@/src/components/ui";
 import { useAgoraVoice } from "@/src/voice/useAgoraVoice";
+import { SessionReview } from "@/src/components/Reviews";
 
 const END_LABEL: Record<string, string> = {
   rejected: "Declined by expert", cancelled: "Cancelled", missed: "No answer", ended: "Session ended", billing_failed: "Billing needs review",
@@ -136,6 +137,7 @@ function SessionScreen() {
       {role === "expert" && s.earning && (
         <Txt variant="caption">Commission {s.earning.commission.rate}% ({formatPaise(s.earning.commission.amount)}) · Preliminary earnings {formatPaise(s.earning.net)} · not yet paid out</Txt>
       )}
+      {role === "customer" && <SessionReview sessionId={s.id} />}
       <Button testID="session-done" title="Done" small variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
     </Card>
   );

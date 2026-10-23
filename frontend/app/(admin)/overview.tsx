@@ -20,6 +20,7 @@ const OPS = [
   { href: "/admin/promotions", icon: "megaphone-outline", title: "Promotions", caption: "Profile Boost, Top Placement, campaigns" },
   { href: "/admin/verifications", icon: "shield-checkmark-outline", title: "Verification reviews", caption: "Approve, reject, request info, revoke" },
   { href: "/admin/payouts", icon: "cash-outline", title: "Payout management", caption: "Weekly manual settlement queue & export" },
+  { href: "/admin/reviews", icon: "star-outline", title: "Reviews", caption: "Moderate customer ratings and comments" },
   { href: "/admin/support-cases", icon: "help-buoy-outline", title: "Support & disputes", caption: "Cases, user reports, internal notes" },
   { href: "/admin/audit", icon: "shield-outline", title: "Audit log", caption: "Sensitive admin actions" },
 ] as const;

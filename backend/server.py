@@ -407,6 +407,7 @@ def public_expert(p: dict, cats: dict, services: List[dict]) -> dict:
         "years_experience": p.get("years_experience", 0), "specializations": p.get("specializations", []),
         "categories": [{"id": c, "name": cats[c]["name"]} for c in p.get("categories", []) if c in cats and cats[c].get("active")],
         "location": p.get("location", ""), "verified": p.get("verified", False),
+        "rating_avg": p.get("rating_avg"), "rating_count": p.get("rating_count", 0),
         "available_now": p.get("available_now", False), "call_enabled": p.get("call_enabled", False),
         "chat_enabled": p.get("chat_enabled", False), "availability_notes": p.get("availability_notes", ""),
         "call_rate": p["call_rate_paise"] / 100 if p.get("call_enabled") and p.get("call_rate_paise") else None,
@@ -446,7 +447,8 @@ async def completed_counts() -> dict:
 
 def organic_key(p: dict, done: dict, relevance: int = 0):
     """Organic ranking only — paid campaigns never affect this order."""
-    return (-relevance, not p.get("available_now", False), not p.get("verified", False), -profile_completeness(p),
+    return (-relevance, not p.get("available_now", False), not p.get("verified", False),
+            -(p.get("rating_avg") or 0) if p.get("rating_count", 0) >= 3 else 0, -profile_completeness(p),
             -done["experts"].get(p["user_id"], 0), (p.get("full_name") or "").lower())
 
 
@@ -1142,12 +1144,15 @@ from finance import router as finance_router, finance_startup  # noqa: E402
 from sessions import router as sessions_router, sessions_startup  # noqa: E402
 from growth import router as growth_router, growth_startup  # noqa: E402
 from push import router as push_router  # noqa: E402
+from reviews import router as reviews_router, reviews_startup  # noqa: E402
 
 app.include_router(api)
 app.include_router(finance_router)
 app.include_router(sessions_router)
 app.include_router(growth_router)
 app.include_router(push_router)
+app.include_router(reviews_router)
+app.add_event_handler("startup", reviews_startup)
 app.add_event_handler("startup", finance_startup)
 app.add_event_handler("startup", sessions_startup)
 app.add_event_handler("startup", growth_startup)

@@ -13,12 +13,13 @@ import { PublicExpert, ServiceCard } from "@/src/components/cards";
 import { Guard } from "@/src/components/Guard";
 import { LiveActions } from "@/src/components/LiveActions";
 import { useAuth } from "@/src/auth";
+import { ExpertReviews, RatingInline } from "@/src/components/Reviews";
 import { Avatar, Badge, Card, Chip, ChipRow, ChipWrap, EmptyState, ErrorView, InfoRow, LoadingView, ScreenHeader, Txt, VerifiedBadge } from "@/src/components/ui";
 
 function ExpertProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<"about" | "services">("about");
+  const [tab, setTab] = useState<"about" | "services" | "reviews">("about");
   const { user } = useAuth();
   const q = useQuery({ queryKey: ["expert", id], queryFn: () => api<PublicExpert>(`/public/experts/${id}`) });
   const e = q.data;
@@ -51,6 +52,7 @@ function ExpertProfile() {
               </View>
               <View style={styles.badges}>
                 {e!.verified && <VerifiedBadge />}
+                <RatingInline avg={e!.rating_avg} count={e!.rating_count} />
                 {e!.available_now ? <Badge label="Available now" tone="success" icon="radio-button-on" /> : <Badge label="Offline" />}
                 {e!.years_experience > 0 && <Badge label={`${e!.years_experience} yrs experience`} tone="info" />}
               </View>
@@ -71,6 +73,7 @@ function ExpertProfile() {
             <ChipRow>
               <Chip testID="expert-tab-about" label="About" selected={tab === "about"} onPress={() => setTab("about")} />
               <Chip testID="expert-tab-services" label={`Services (${e!.services?.length ?? 0})`} selected={tab === "services"} onPress={() => setTab("services")} />
+              <Chip testID="expert-tab-reviews" label={`Reviews (${e!.rating_count ?? 0})`} selected={tab === "reviews"} onPress={() => setTab("reviews")} />
             </ChipRow>
 
             {tab === "about" ? (
@@ -98,6 +101,10 @@ function ExpertProfile() {
                     </ChipWrap>
                   </Card>
                 )}
+              </View>
+            ) : tab === "reviews" ? (
+              <View style={styles.pad}>
+                <ExpertReviews expertId={e!.id} />
               </View>
             ) : (
               <View style={styles.pad} testID="expert-services-list">

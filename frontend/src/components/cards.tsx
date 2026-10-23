@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 
 import { api, mediaUrl } from "@/src/api";
+import { RatingInline } from "@/src/components/Reviews";
 import { durationLabel, formatINR, priceLabel, serviceTypeInfo } from "@/src/format";
 import { colors, radius, spacing } from "@/src/theme";
 import { Avatar, Badge, Txt, VerifiedBadge } from "@/src/components/ui";
@@ -31,6 +32,8 @@ export type PublicExpert = {
   service_count: number;
   services?: PublicService[];
   sponsored?: boolean;
+  rating_avg?: number | null;
+  rating_count?: number;
   sponsor_label?: string;
   campaign_id?: string;
 };
@@ -81,6 +84,7 @@ export function ExpertCard({ e, compact }: { e: PublicExpert; compact?: boolean 
         <Txt variant="caption" numberOfLines={1} style={s.centerText}>
           {e.title || e.categories[0]?.name || "Expert"}
         </Txt>
+        <RatingInline avg={e.rating_avg} count={e.rating_count} />
         {e.starting_price !== null && (
           <Txt variant="caption" color={colors.brandSecondary}>
             From {formatINR(e.starting_price)}
@@ -103,6 +107,7 @@ export function ExpertCard({ e, compact }: { e: PublicExpert; compact?: boolean 
           {e.verified && <VerifiedBadge />}
         </View>
         <SponsoredTag e={e} />
+        <RatingInline avg={e.rating_avg} count={e.rating_count} />
         {!!e.title && (
           <Txt variant="caption" numberOfLines={1}>
             {e.title}
