@@ -49,7 +49,7 @@ export default function ChangePassword() {
     <View style={styles.root}>
       <ScreenHeader
         title={forced ? "Set a new password" : "Change password"}
-        subtitle={user.email}
+        subtitle={user.email ?? user.phone ?? undefined}
         back={!forced}
       />
       <KeyboardAwareScrollView

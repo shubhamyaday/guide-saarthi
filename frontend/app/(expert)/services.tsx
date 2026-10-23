@@ -11,6 +11,7 @@ import { queryClient } from "@/src/query-client";
 import { useToast } from "@/src/toast";
 import { colors, radius, spacing } from "@/src/theme";
 import { Badge, Button, Card, Chip, ChipRow, EmptyState, ErrorView, LoadingView, Sheet, StatusBadge, Txt } from "@/src/components/ui";
+import { LiveRatesCard } from "@/src/components/LiveRatesCard";
 
 const FILTERS = ["all", "published", "draft", "unpublished", "archived"];
 
@@ -72,6 +73,7 @@ export default function Services() {
           testID="services-list"
           data={list}
           keyExtractor={(s) => s.id}
+          ListHeaderComponent={approved ? <View style={{ marginBottom: spacing.md }}><LiveRatesCard /></View> : null}
           contentContainerStyle={[styles.list, { paddingBottom: bottomChrome + 96 }]}
           ListEmptyComponent={
             <EmptyState

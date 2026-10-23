@@ -22,19 +22,34 @@ KIND_SERVICE = {"voice": "voice_per_min", "chat": "chat_per_min"}
 OPEN = ["ringing", "active"]
 
 
-async def live_rate(expert_id: str, kind: str):
+RATE_FIELD = {"voice": "call_rate_paise", "chat": "chat_rate_paise"}
+
+
+async def live_rate(expert_id: str, kind: str, service_id: Optional[str] = None):
+    """Per-minute rate from the expert's Live rates, or a fixed-price consultation package (service)."""
     prof = await db.expert_profiles.find_one({"user_id": expert_id, "status": "approved"}, {"_id": 0})
     user = await db.users.find_one({"id": expert_id, "account_status": "active"})
     if not prof or not user:
         raise HTTPException(404, "Expert is not available")
+    if service_id:
+        cats = [c["id"] for c in await db.categories.find({"active": True}, {"id": 1}).to_list(500)]
+        svc = await db.services.find_one({"id": service_id, "expert_id": expert_id, "service_type": KIND_SERVICE[kind], "status": "published",
+                                          "hidden": {"$ne": True}, "category_id": {"$in": cats}}, {"_id": 0})
+        if not svc:
+            raise HTTPException(404, "This consultation package is not available")
+        return prof, svc, int(round(svc["price"] * 100))
     if not prof.get("call_enabled" if kind == "voice" else "chat_enabled"):
         raise HTTPException(400, f"This expert does not offer {kind} sessions")
-    cats = [c["id"] for c in await db.categories.find({"active": True}, {"id": 1}).to_list(500)]
-    svc = await db.services.find_one({"expert_id": expert_id, "service_type": KIND_SERVICE[kind], "status": "published",
-                                      "hidden": {"$ne": True}, "category_id": {"$in": cats}}, {"_id": 0}, sort=[("price", 1)])
-    if not svc:
-        raise HTTPException(400, "No published per-minute rate for this session type")
-    return prof, svc, int(round(svc["price"] * 100))
+    rate = prof.get(RATE_FIELD[kind])
+    if not rate:
+        raise HTTPException(400, f"This expert hasn't set a per-minute {kind} rate")
+    return prof, {"id": None, "title": "Voice call (per minute)" if kind == "voice" else "Chat (per minute)"}, int(rate)
+
+
+def package_of(svc: dict, price: int):
+    if not svc.get("id"):
+        return None
+    return {"service_id": svc["id"], "price": price, "duration_minutes": svc.get("duration_minutes")}
 
 
 async def affordable(user_id: str, exclude: Optional[str] = None) -> int:
@@ -61,11 +76,16 @@ class QuoteOut(BaseModel):
 
 
 @router.get("/sessions/quote")
-async def session_quote(expert_id: str, kind: Literal["voice", "chat"], u: dict = Depends(require_role("customer"))):
-    prof, svc, rate = await live_rate(expert_id, kind)
+async def session_quote(expert_id: str, kind: Literal["voice", "chat"], service_id: str = "", u: dict = Depends(require_role("customer"))):
+    prof, svc, rate = await live_rate(expert_id, kind, service_id or None)
     c = await get_commerce()
     await sweep_expiry(u["id"])
     avail = await affordable(u["id"])
+    pkg = package_of(svc, rate)
+    if pkg:
+        return {"package": pkg, "rate": 0, "price": rate, "service_title": svc["title"], "available": avail, "min_required": rate,
+                "can_start": avail >= rate, "max_minutes": pkg["duration_minutes"], "expert_available": bool(prof.get("available_now")),
+                "rules": {k: c[k] for k in ["billing_increment_seconds", "rounding", "min_start_minutes", "ring_timeout_seconds"]}}
     need = rate * int(c["min_start_minutes"])
     return {"rate": rate, "service_title": svc["title"], "available": avail, "min_required": need, "can_start": avail >= need and rate > 0,
             "max_minutes": avail // rate if rate else 0, "expert_available": bool(prof.get("available_now")),
@@ -75,13 +95,14 @@ async def session_quote(expert_id: str, kind: Literal["voice", "chat"], u: dict 
 class StartIn(BaseModel):
     expert_id: str
     kind: Literal["voice", "chat"]
+    service_id: Optional[str] = None
     client_request_id: str = Field(min_length=8, max_length=80)
 
 
 def sview(s: dict, role: str) -> dict:
     out = {k: s.get(k) for k in ["id", "ref", "kind", "status", "rate", "service_title", "requested_at", "accepted_at", "connected_at",
                                   "billing_start", "ended_at", "end_reason", "billed_seconds", "charge", "max_seconds", "channel",
-                                  "expert_id", "expert_name", "customer_name", "conversation_id", "debit"]}
+                                  "expert_id", "expert_name", "customer_name", "conversation_id", "debit", "package"]}
     if role != "customer":
         out["earning"] = s.get("earning")
     if role == "admin":
@@ -94,7 +115,8 @@ async def start_session(body: StartIn, u: dict = Depends(require_role("customer"
     old = await db.live_sessions.find_one({"customer_id": u["id"], "client_request_id": body.client_request_id}, {"_id": 0})
     if old:
         return sview(old, "customer")
-    prof, svc, rate = await live_rate(body.expert_id, body.kind)
+    prof, svc, rate = await live_rate(body.expert_id, body.kind, body.service_id)
+    pkg = package_of(svc, rate)
     if not prof.get("available_now"):
         raise HTTPException(409, "Expert is not available right now")
     conv = await get_conversation(u["id"], body.expert_id)
@@ -106,12 +128,14 @@ async def start_session(body: StartIn, u: dict = Depends(require_role("customer"
             raise HTTPException(409, "You already have an ongoing session")
         if await db.live_sessions.find_one({"expert_id": body.expert_id, "status": "active"}):
             raise HTTPException(409, "Expert is busy in another session")
-        if await affordable(u["id"]) < rate * int(c["min_start_minutes"]):
+        if pkg and await affordable(u["id"]) < rate:
+            raise HTTPException(402, "Recharge needed: your wallet balance is below the package price")
+        if not pkg and await affordable(u["id"]) < rate * int(c["min_start_minutes"]):
             raise HTTPException(402, f"Recharge needed: at least {c['min_start_minutes']} minutes of balance required to start")
         sid = new_id()
         s = {"id": sid, "ref": code("SS", 8), "kind": body.kind, "customer_id": u["id"], "customer_name": u.get("full_name"),
              "expert_id": body.expert_id, "expert_name": prof.get("full_name"), "service_id": svc["id"], "service_title": svc["title"],
-             "rate": rate, "status": "ringing", "client_request_id": body.client_request_id, "channel": f"saarthi_{sid.replace('-', '')[:20]}",
+             "rate": 0 if pkg else rate, "package": pkg, "status": "ringing", "client_request_id": body.client_request_id, "channel": f"saarthi_{sid.replace('-', '')[:20]}",
              "conversation_id": conv["id"], "requested_at": now_iso(), "seen": {}, "terms": {k: c[k] for k in DEFAULT_COMMERCE}}
         await db.live_sessions.insert_one(s)
     s.pop("_id", None)
@@ -130,7 +154,10 @@ async def settle(s: dict, reason: str, end_at=None) -> dict:
         return await db.live_sessions.find_one({"id": s["id"]}, {"_id": 0})
     start = parse_dt(s.get("billing_start"))
     secs = 0 if not start else max(0, min(int((end_at - start).total_seconds()), s.get("max_seconds") or 0))
-    billed, charge = bill(secs, s["rate"], s["terms"])
+    if s.get("package"):
+        billed, charge = secs, (s["package"]["price"] if start else 0)  # fixed price once the session actually starts
+    else:
+        billed, charge = bill(secs, s["rate"], s["terms"])
     charge = min(charge, s.get("reserved", charge))
     debit = {"promo": 0, "paid": 0}
     if charge > 0:
@@ -230,14 +257,18 @@ async def session_action(sid: str, body: SessionAction, u: dict = Depends(curren
             s = await settle(s, "rejected")
         else:
             c_avail = await affordable(s["customer_id"], exclude=sid)
-            max_seconds = (c_avail * 60 // s["rate"]) // s["terms"]["billing_increment_seconds"] * s["terms"]["billing_increment_seconds"]
+            pkg = s.get("package")
+            if pkg:
+                max_seconds = (pkg["duration_minutes"] or 24 * 60) * 60 if c_avail >= pkg["price"] else 0
+            else:
+                max_seconds = (c_avail * 60 // s["rate"]) // s["terms"]["billing_increment_seconds"] * s["terms"]["billing_increment_seconds"]
             if max_seconds < 60:
                 s = await settle(s, "insufficient_balance")
             else:
                 cm = await commission_for(s["expert_id"], s["kind"], utcnow())
                 now = now_iso()
                 res = await db.live_sessions.find_one_and_update({"id": sid, "status": "ringing"}, {"$set": {
-                    "status": "active", "accepted_at": now, "max_seconds": max_seconds, "reserved": max_seconds * s["rate"] // 60,
+                    "status": "active", "accepted_at": now, "max_seconds": max_seconds, "reserved": pkg["price"] if pkg else max_seconds * s["rate"] // 60,
                     "commission": cm, "billing_start": now if s["kind"] == "chat" else None, "seen": {}}}, return_document=True)
                 if not res:
                     raise HTTPException(409, "Session is no longer ringing")
@@ -399,7 +430,7 @@ async def plan_order(body: PlanOrderIn, u: dict = Depends(require_role("expert")
     except Exception as e:
         logger.error(f"plan order failed {e}")
         raise HTTPException(502, "Could not start the payment. Please try again.")
-    doc = {"id": pid, "ref": ref, "purpose": "plan", "user_id": u["id"], "user_email": u["email"], "client_request_id": body.client_request_id,
+    doc = {"id": pid, "ref": ref, "purpose": "plan", "user_id": u["id"], "user_email": u.get("email") or u.get("phone"), "client_request_id": body.client_request_id,
            "pack_id": p["id"], "pack_name": f"Zero Commission: {p['name']}", "plan_snapshot": p, "quote": q, "razorpay_order_id": ro["id"],
            "status": "created", "settle_state": None, "attempts": [], "created_at": now_iso(), "updated_at": now_iso()}
     await db.payments.insert_one(doc)
@@ -447,7 +478,38 @@ async def commerce_put(body: CommerceIn, admin: dict = Depends(admin_dep)):
     return await get_commerce()
 
 
+class LiveRatesIn(BaseModel):
+    call_enabled: bool
+    call_rate: float = Field(default=0, ge=0, le=100000)  # ₹ per minute
+    chat_enabled: bool
+    chat_rate: float = Field(default=0, ge=0, le=100000)
+
+
+@router.get("/expert/live-rates")
+async def get_live_rates(u: dict = Depends(require_role("expert"))):
+    p = await db.expert_profiles.find_one({"user_id": u["id"]}, {"_id": 0}) or {}
+    return {"call_enabled": p.get("call_enabled", False), "call_rate": (p.get("call_rate_paise") or 0) / 100,
+            "chat_enabled": p.get("chat_enabled", False), "chat_rate": (p.get("chat_rate_paise") or 0) / 100}
+
+
+@router.put("/expert/live-rates")
+async def put_live_rates(body: LiveRatesIn, u: dict = Depends(require_role("expert"))):
+    if (body.call_enabled and body.call_rate <= 0) or (body.chat_enabled and body.chat_rate <= 0):
+        raise HTTPException(422, "Set a per-minute rate above ₹0 for each live option you turn on")
+    await db.expert_profiles.update_one({"user_id": u["id"]}, {"$set": {
+        "call_enabled": body.call_enabled, "call_rate_paise": int(round(body.call_rate * 100)) or None,
+        "chat_enabled": body.chat_enabled, "chat_rate_paise": int(round(body.chat_rate * 100)) or None, "updated_at": now_iso()}})
+    return await get_live_rates(u)
+
+
 async def sessions_startup():
+    # One-time migration: per-minute rates used to come from voice/chat services; move them to Live rates.
+    async for p in db.expert_profiles.find({"call_rate_paise": {"$exists": False}}, {"_id": 0, "user_id": 1}):
+        upd = {}
+        for kind, f in RATE_FIELD.items():
+            svc = await db.services.find_one({"expert_id": p["user_id"], "service_type": KIND_SERVICE[kind], "status": "published"}, sort=[("price", 1)])
+            upd[f] = int(round(svc["price"] * 100)) if svc else None
+        await db.expert_profiles.update_one({"user_id": p["user_id"]}, {"$set": upd})
     await db.live_sessions.create_index("id", unique=True)
     await db.live_sessions.create_index([("customer_id", 1), ("client_request_id", 1)], unique=True)
     await db.messages.create_index([("sender_id", 1), ("client_msg_id", 1)], unique=True)

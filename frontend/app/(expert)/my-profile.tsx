@@ -218,8 +218,8 @@ export default function MyProfile() {
 
           <Card>
             <Txt variant="h2">Call & chat preferences</Txt>
-            <ToggleRow testID="expert-call-enabled-toggle" label="Accept voice calls" caption="Rates come from your per-minute voice services" value={form.call_enabled} onChange={(v) => set({ call_enabled: v })} />
-            <ToggleRow testID="expert-chat-enabled-toggle" label="Accept chats" caption="Rates come from your per-minute chat services" value={form.chat_enabled} onChange={(v) => set({ chat_enabled: v })} />
+            <ToggleRow testID="expert-call-enabled-toggle" label="Accept voice calls" caption="Set your per-minute rate in Services → Live rates" value={form.call_enabled} onChange={(v) => set({ call_enabled: v })} />
+            <ToggleRow testID="expert-chat-enabled-toggle" label="Accept chats" caption="Set your per-minute rate in Services → Live rates" value={form.chat_enabled} onChange={(v) => set({ chat_enabled: v })} />
             <Field testID="expert-availability-notes-input" label="Usual availability" placeholder="e.g. Mon–Sat, 10 AM – 6 PM IST" value={form.availability_notes} onChangeText={(v) => set({ availability_notes: v })} maxLength={300} />
           </Card>
 

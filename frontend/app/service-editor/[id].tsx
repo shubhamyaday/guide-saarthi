@@ -150,7 +150,7 @@ function Editor() {
             ) : (
               <Field
                 testID="service-duration-input"
-                label={typeInfo?.perMinute ? "Minimum session (minutes, optional)" : "Duration (minutes)"}
+                label={["voice_per_min", "chat_per_min"].includes(form!.service_type) ? "Session duration (minutes) — leave empty for unlimited" : "Duration (minutes)"}
                 keyboardType="number-pad"
                 value={form!.duration_minutes}
                 onChangeText={(v) => set({ duration_minutes: v.replace(/\D/g, "").slice(0, 5) })}

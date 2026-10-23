@@ -17,6 +17,7 @@ export default function Register() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [birth, setBirth] = useState<BirthValues>(emptyBirth());
@@ -26,7 +27,9 @@ export default function Register() {
   const submit = async () => {
     const { errors: be, iso } = validateBirth(birth, dobToApi);
     const e: Record<string, string> = { ...(be as any) };
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = "Enter a valid email";
+    if (!email.trim() && !phone.trim()) e.email = "Enter an email or a mobile number (at least one)";
+    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) e.email = "Enter a valid email";
+    if (phone.trim() && !/^\+?\d[\d\s-]{8,15}$/.test(phone.trim())) e.phone = "Enter a valid mobile number";
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))
       e.password = "At least 8 characters with letters and numbers";
     if (confirm !== password) e.confirm = "Passwords do not match";
@@ -38,7 +41,8 @@ export default function Register() {
     setBusy(true);
     try {
       const u = await register({
-        email: email.trim(),
+        email: email.trim() || null,
+        phone: phone.trim() || null,
         password,
         full_name: birth.full_name.trim(),
         dob: iso,
@@ -75,6 +79,16 @@ export default function Register() {
             value={email}
             onChangeText={setEmail}
             error={errors.email}
+          />
+          <Field
+            testID="register-phone-input"
+            label="Mobile number"
+            placeholder="98XXXXXXXX"
+            keyboardType="phone-pad"
+            value={phone}
+            onChangeText={setPhone}
+            error={errors.phone}
+            hint="Enter an email, a mobile number or both. You can sign in with either."
           />
           <Field
             testID="register-password-input"

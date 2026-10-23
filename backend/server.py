@@ -102,7 +102,7 @@ async def user_from_token(token: Optional[str]) -> Optional[dict]:
 
 
 def public_user(u: dict) -> dict:
-    return {"id": u["id"], "email": u["email"], "role": u["role"], "full_name": u.get("full_name", ""),
+    return {"id": u["id"], "email": u.get("email"), "phone": u.get("phone"), "role": u["role"], "full_name": u.get("full_name", ""),
             "must_change_password": u.get("must_change_password", False),
             "account_status": u.get("account_status"), "created_at": u.get("created_at")}
 
@@ -173,8 +173,19 @@ def get_object(path: str):
 # ---------------------------------------------------------------------------
 # Models
 # ---------------------------------------------------------------------------
+def normalize_phone(v: str) -> str:
+    d = re.sub(r"\D", "", v or "")
+    if len(d) == 10:
+        d = "91" + d
+    elif len(d) == 11 and d.startswith("0"):
+        d = "91" + d[1:]
+    if not 10 <= len(d) <= 15:
+        raise ValueError("Enter a valid mobile number")
+    return "+" + d
+
+
 class LoginIn(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=3, max_length=120)  # email address OR mobile number
     password: str = Field(min_length=1, max_length=128)
 
 
@@ -216,8 +227,19 @@ class CustomerDetails(BaseModel):
 
 
 class RegisterIn(CustomerDetails):
-    email: EmailStr
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = None
     password: str
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_email(cls, v):
+        return v.strip() or None if isinstance(v, str) else v
+
+    @field_validator("phone")
+    @classmethod
+    def valid_phone(cls, v):
+        return normalize_phone(v) if v and v.strip() else None
 
     @field_validator("password")
     @classmethod
@@ -387,8 +409,8 @@ def public_expert(p: dict, cats: dict, services: List[dict]) -> dict:
         "location": p.get("location", ""), "verified": p.get("verified", False),
         "available_now": p.get("available_now", False), "call_enabled": p.get("call_enabled", False),
         "chat_enabled": p.get("chat_enabled", False), "availability_notes": p.get("availability_notes", ""),
-        "call_rate": min(voice) if voice and p.get("call_enabled") else None,
-        "chat_rate": min(chat) if chat and p.get("chat_enabled") else None,
+        "call_rate": p["call_rate_paise"] / 100 if p.get("call_enabled") and p.get("call_rate_paise") else None,
+        "chat_rate": p["chat_rate_paise"] / 100 if p.get("chat_enabled") and p.get("chat_rate_paise") else None,
         "starting_price": min(prices) if prices else None, "featured": p.get("featured", False),
         "service_count": len(services),
     }
@@ -471,18 +493,22 @@ def client_ip(request: Request) -> str:
 @api.post("/auth/register")
 async def register(body: RegisterIn, request: Request):
     await rate_limit(f"reg:{client_ip(request)}", 30, 3600)
-    email = body.email.lower()
-    if await db.users.find_one({"email": email}):
+    email = body.email.lower() if body.email else None
+    if not email and not body.phone:
+        raise HTTPException(422, "Enter an email address or a mobile number")
+    if email and await db.users.find_one({"email": email}):
         raise HTTPException(409, "An account with this email already exists")
+    if body.phone and await db.users.find_one({"phone": body.phone}):
+        raise HTTPException(409, "An account with this mobile number already exists")
     if body.birth_time_unknown:
         body.birth_time = None
     elif not body.birth_time:
         raise HTTPException(422, "Enter birth time or mark it as unknown")
-    u = {"id": new_id(), "email": email, "password_hash": hash_pw(body.password), "role": "customer",
+    u = {"id": new_id(), "email": email, "phone": body.phone, "password_hash": hash_pw(body.password), "role": "customer",
          "full_name": body.full_name, "account_status": "active", "must_change_password": False,
          "token_version": 0, "created_at": now_iso()}
     await db.users.insert_one(u)
-    prof = body.model_dump(exclude={"email", "password"})
+    prof = body.model_dump(exclude={"email", "phone", "password"})
     prof.update({"user_id": u["id"], "updated_at": now_iso()})
     await db.customer_profiles.insert_one(prof)
     return {"token": make_token(u), "user": public_user(u)}
@@ -490,12 +516,20 @@ async def register(body: RegisterIn, request: Request):
 
 @api.post("/auth/login")
 async def login(body: LoginIn, request: Request):
-    await rate_limit(f"login:{body.email.lower()}", 20, 900)
+    ident = body.email.strip().lower()
+    await rate_limit(f"login:{ident}", 20, 900)
     await rate_limit(f"login-ip:{client_ip(request)}", 300, 900)
-    u = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
+    u = None
+    if "@" in ident:
+        u = await db.users.find_one({"email": ident}, {"_id": 0})
+    else:
+        try:
+            u = await db.users.find_one({"phone": normalize_phone(ident)}, {"_id": 0})
+        except ValueError:
+            u = None
     ok = verify_pw(body.password, u["password_hash"] if u else DUMMY_HASH)
     if not u or not ok:
-        raise HTTPException(401, "Incorrect email or password")
+        raise HTTPException(401, "Incorrect email/mobile number or password")
     if u.get("account_status") != "active":
         raise HTTPException(403, "This account is suspended. Please contact support.")
     await db.users.update_one({"id": u["id"]}, {"$set": {"last_login_at": now_iso()}})
@@ -971,10 +1005,10 @@ async def admin_account_status(uid: str, body: AccountStatusIn, admin: dict = De
 @api.get("/admin/customers")
 async def admin_customers(q: str = "", _: dict = Depends(admin_dep)):
     users = await db.users.find({"role": "customer"}, {"_id": 0, "password_hash": 0}).sort("created_at", -1).to_list(5000)
-    out = [{"id": x["id"], "email": x["email"], "full_name": x.get("full_name", ""), "account_status": x.get("account_status"),
+    out = [{"id": x["id"], "email": x.get("email"), "phone": x.get("phone"), "full_name": x.get("full_name", ""), "account_status": x.get("account_status"),
             "created_at": x.get("created_at"), "last_login_at": x.get("last_login_at")} for x in users]
     if q:
-        out = [c for c in out if matches_text(q, c["full_name"], c["email"])]
+        out = [c for c in out if matches_text(q, c["full_name"], c["email"], c["phone"])]
     return out
 
 
@@ -1074,7 +1108,11 @@ DEFAULT_CATEGORIES = [
 
 @app.on_event("startup")
 async def startup():
-    await db.users.create_index("email", unique=True)
+    info = await db.users.index_information()
+    if "email_1" in info and not info["email_1"].get("partialFilterExpression"):
+        await db.users.drop_index("email_1")
+    await db.users.create_index("email", unique=True, partialFilterExpression={"email": {"$type": "string"}})
+    await db.users.create_index("phone", unique=True, partialFilterExpression={"phone": {"$type": "string"}})
     await db.users.create_index("id", unique=True)
     await db.expert_profiles.create_index("user_id", unique=True)
     await db.customer_profiles.create_index("user_id", unique=True)

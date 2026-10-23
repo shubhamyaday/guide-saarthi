@@ -1,0 +1,59 @@
+{
+  "summary": "Iter 7 — Zero-Commission plan save (mobile keyboard fix), Live rates (per-minute separation), package consultation sessions, circular logo, login copy cleanup, and email-OR-phone registration/login — all working. New suite /app/backend/tests/test_saarthi_iter7.py: 16/16 PASSED (~10s). Backend regression /app/backend/tests/test_saarthi_phase5.py 28/28 PASSED (~52s) after wallet state restored. Covered end-to-end: (A) GET/PUT /api/expert/live-rates returns {call_enabled,call_rate,chat_enabled,chat_rate}, enabled-with-rate-0 -> 422, customer -> 403, PUT persists and GET round-trips, /api/public/experts/{id} reflects live rate values. (B) /api/sessions/quote?expert_id&kind=chat&service_id=<chat_per_min svc> returns {package:{service_id,price,duration_minutes}} with price==svc.price*100. (C) POST /api/sessions with service_id creates ringing session (visible on expert /api/sessions?scope=open), customer cancel while ringing -> status=cancelled, charge=0. (D) Expert accept of package sets max_seconds = duration*60 OR 86400 when duration_minutes=null (unlimited). (E) End of a chat package after accept charges the full fixed package price exactly once. (F) Insufficient balance (<package price after draining wallet via /admin/wallet/adjust debit) -> 402. (G) Auth: /api/auth/register with phone-only works and returns user.phone=+91XXXXXXXXXX, email-only works, neither -> 422, duplicate phone -> 409. /api/auth/login accepts 10-digit phone and +91 phone in the email field, email login still works. Frontend @390x844: (1) Admin → /admin/commerce → New plan → fill name+168h+price → tap plan-save (keyboard focus kept in price field) → toast 'Plan saved' and card inserted — bug fixed. (2) Expert guru1 → Services tab shows testID=live-rates-card at top with live-call-enabled/live-call-rate/live-chat-enabled/live-chat-rate/live-rates-save; tap Save → toast 'Live rates saved'. (3) Customer → /service/<chat_per_min id> renders package-start 'Start chat now'; tapping opens live-confirm-sheet with 'Fixed price for an unlimited-duration session' and ₹10 · Chat consult, live-confirm-start button visible. (4) login-logo and admin overview/home header render the new circular emblem (round, borderRadius=75). (5) Login screen no longer shows 'Customers, experts and admins sign in here.'; the Field label is 'Email or mobile number' and placeholder 'you@example.com or 98XXXXXXXX'. (6) /register has register-email-input AND register-phone-input with hint 'Enter an email, a mobile number or both. You can sign in with either.'. (7) /admin/customers renders without crash with phone-only users in DB (confirmed 4 phone-only users among 74 customers). Housekeeping: deactivated 3 stale 'TEST ZeroCom 24h' plans from previous iterations; restored cust1 wallet (+₹1000 paid credit) after the force-402 drain test so Phase 5 regression continues to pass. Known test staleness (NOT product bugs): phase3 TestQuote.test_voice_quote asserts voice rate=2500 paise/min but current guru1 live call_rate is 2000 paise/min (expected per task context note); and the full phase3 suite reuses /auth/register and burns through the 30/hour per-IP register limit when run back-to-back.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/sessions/quote", "issue": "phase3 TestQuote.test_voice_quote expects voice rate 2500 paise but current live call_rate is 2000 paise — stale assertion, not a product defect."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/admin/customers", "issues": ["Search bar placeholder reads 'Search name or email' — now that phone-only users exist, consider 'Search name, email or phone' (minor copy)."]}
+    ],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Still-present RN-Web warning: 'shadow* style props are deprecated. Use boxShadow.' Reference: /app/frontend/src/components/ui.tsx (open since iter_3, non-blocking)."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saarthi_iter7.py",
+    "/app/test_reports/pytest/iter7_results.xml",
+    "/app/test_reports/pytest/phase5_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Update phase3 TestQuote.test_voice_quote assertion to use the current live call_rate (poll /expert/live-rates in a fixture) — this is a test maintenance item.",
+    "(LOW) Admin Customers search placeholder: include 'phone' now that phone-only accounts are allowed.",
+    "(LOW) Replace deprecated RN-Web shadow* style props with boxShadow in /app/frontend/src/components/ui.tsx (open since iter_3)."
+  ],
+  "critical_code_review_comments": [
+    "sessions.py:28 live_rate() correctly derives per-minute rate from expert_profiles.call_rate_paise/chat_rate_paise; when service_id is passed it finds a published voice_per_min / chat_per_min service in an active category and uses svc.price*100 as the fixed package price — matches spec.",
+    "sessions.py:49 package_of() returns {service_id, price, duration_minutes} iff a real service id is present (per-minute defaults have svc.id=None and thus package=None) — correct.",
+    "sessions.py:131 start_session: if pkg, affordable() must be >= pkg price else 402; non-pkg requires rate * min_start_minutes — verified in test_insufficient_balance_402 (forced drain -> 402) and quote tests.",
+    "sessions.py:261 accept: max_seconds = (duration_minutes OR 24*60) * 60 if customer can afford the package price; verified by test_package_accept_and_end_charges_full_price where chat_pkg duration_minutes is null -> max_seconds==86400.",
+    "sessions.py:157 settle(): for packages charge = pkg.price if billing_start was set; cancel-while-ringing path (status=='ringing' branch at line 148) short-circuits charge=0 — verified by test_package_session_full_lifecycle_cancel_ringing.",
+    "sessions.py:496 put_live_rates(): 422 when enabled && rate<=0 ('Set a per-minute rate above ₹0 for each live option you turn on') — verified.",
+    "sessions.py:505 sessions_startup migration: for profiles missing call_rate_paise, grabs lowest published voice_per_min / chat_per_min service price — one-time; new experts will have null until they open Live rates.",
+    "server.py:412 /public/experts exposes call_rate/chat_rate as ₹ (paise/100) only when enabled && paise set — matches LiveActions.tsx null-check at line 49.",
+    "server.py:229 RegisterIn: email Optional[EmailStr] with 'blank_email' preprocessor normalises '' -> None; phone Optional, normalized via normalize_phone() — endpoint-level logic must still require at least one; verified test_register_neither_fails returns 422.",
+    "ui.tsx:297/650 Sheet now wraps body in ScrollView keyboardShouldPersistTaps='handled' inside KeyboardAvoidingView — confirmed on mobile @390 that tapping plan-save with price-field still focused submits (was the reported bug).",
+    "LiveRatesCard.tsx:17 derives from server values; empty-string input when zero avoids confusing 0 placeholder; save button loading state wired — correct.",
+    "service/[id].tsx:97 branches on voice_per_min/chat_per_min and passes pkg{ id, kind, title } to LiveActions — correct; existing scheduled/digital services still use Book button.",
+    "LiveActions.tsx:46 when pkg, renders single package-start button; otherwise renders expert-call-now/expert-chat-now side-by-side guarded by expert.call_rate/chat_rate !== null — correct separation."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_saarthi_iter7.py (NEW — 16 tests, 3 classes: TestLiveRates, TestAuthPhoneEmail, TestPackageSession)",
+    "/app/test_reports/pytest/iter7_results.xml (new)",
+    "/app/test_reports/pytest/phase5_results.xml (regenerated — 28/28 after wallet restore)",
+    "/app/test_reports/iteration_7.json (new)"
+  ],
+  "success_rate": {
+    "backend": "iter7: 16/16 (100%); phase5 regression: 28/28 (100%); phase3 still has pre-existing stale assertions (voice rate 2500 vs new live rate 2000, Agora assertions from iter6)",
+    "frontend": "Admin plan-save fixed and verified @390x844; Live rates card visible+saves; package service page shows package-start + live-confirm-sheet with fixed-price copy; login copy cleanup confirmed; new circular logo confirmed on login/home/admin headers; register has both email and phone fields; admin customers renders phone-only users without crash"
+  },
+  "seed_data_creation": "Created 1 test plan via UI 'TEST ZeroCom iter7 <hex>' (168h, ₹123) — left active; deactivated 3 stale 'TEST ZeroCom 24h' plans from previous iterations. Credited cust1 by ₹1000 (paid bucket) via /admin/wallet/adjust (reason='Restore after iter7 drain test') to compensate for the force-402 drain so Phase 5 regression continues to pass; current cust1 balance paid=100000, promo=2000. 3 phone-only test users were registered (one is deliberately kept to assert duplicate-phone 409; wallet entries unchanged for them).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run iter7 only: `cd /app && python -m pytest backend/tests/test_saarthi_iter7.py -v -o addopts='' -p no:xdist`. Takes ~10s. The phone-registration tests may be skipped if the /auth/register IP rate limit (30/hour per IP) is already consumed — the tests gracefully pytest.skip on 429. The TestPackageSession suite drains and refills cust1's wallet via /admin/wallet/adjust and relies on a published chat_per_min service for guru1 (seeded as 'Chat consult' ₹10, unlimited duration = null). If no such service exists it skips. Phase 3 suite still has STALE assertions: voice rate expected 2500 (now 2000), chat rate 1000 (unchanged), Agora 503 expectations (now configured) — update those if a Phase 3 regression run is required. Deactivated the 3 'TEST ZeroCom 24h' plans; left my single 'TEST ZeroCom iter7 <hex>' plan active (safe, Active flag can be toggled by admin — flagged in seed_data_creation). Admin logo in header, home header, and login all now render the new 150x150 circular emblem (borderRadius: 75) from assets/images/logo.png.",
+  "rca_of_issue": "The three reported items are all FIXED on this iteration: (1) Admin plan-save on mobile — the fix wraps the Sheet body in KeyboardAwareScrollView+keyboardShouldPersistTaps='handled' so tapping the Save button while the price TextInput is still focused dispatches the press (previously the first tap only dismissed the keyboard). Verified @390x844 by filling name/hours/price and tapping plan-save directly without blurring price — 'Plan saved' toast appears. (2) Live rates separation — new /api/expert/live-rates endpoint stores call_rate_paise/chat_rate_paise on expert_profiles and the migration at sessions_startup() moves rates from legacy voice_per_min/chat_per_min services into the profile; voice/chat package services now have duration_minutes and are quoted as package{price,duration_minutes}. (3) Circular logo, login copy removal, and email-or-phone auth — all present in the current frontend/backend code and verified end-to-end."
+}

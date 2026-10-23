@@ -16,6 +16,7 @@ import {
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 
 import { colors, fonts, radius, spacing } from "@/src/theme";
@@ -636,7 +637,7 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={sm.backdrop}>
+      <KeyboardAvoidingView behavior="padding" style={sm.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="sheet-backdrop" />
         <View testID={testID} style={[sm.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
           <View style={sm.handle} />
@@ -646,9 +647,12 @@ export function Sheet({
             </Txt>
             <IconButton testID="sheet-close-button" icon="close" onPress={onClose} />
           </View>
-          {children}
+          {/* keyboardShouldPersistTaps: a tap on Save while the keyboard is open must submit, not just dismiss the keyboard */}
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: spacing.lg }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -664,6 +668,7 @@ const sm = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     maxWidth: 640,
+    maxHeight: "92%",
     width: "100%",
     alignSelf: "center",
   },

@@ -60,8 +60,8 @@ export function maskTime(v: string) {
 export type ServiceType = "voice_per_min" | "chat_per_min" | "scheduled" | "digital" | "other";
 
 export const SERVICE_TYPES: { value: ServiceType; label: string; short: string; icon: string; perMinute: boolean }[] = [
-  { value: "voice_per_min", label: "Voice consultation (per minute)", short: "Voice call", icon: "call-outline", perMinute: true },
-  { value: "chat_per_min", label: "Chat consultation (per minute)", short: "Chat", icon: "chatbubble-ellipses-outline", perMinute: true },
+  { value: "voice_per_min", label: "Voice consultation package", short: "Voice call", icon: "call-outline", perMinute: false },
+  { value: "chat_per_min", label: "Chat consultation package", short: "Chat", icon: "chatbubble-ellipses-outline", perMinute: false },
   { value: "scheduled", label: "Scheduled consultation", short: "Scheduled", icon: "calendar-outline", perMinute: false },
   { value: "digital", label: "Digital deliverable (report)", short: "Report", icon: "document-text-outline", perMinute: false },
   { value: "other", label: "Other bookable service", short: "Booking", icon: "sparkles-outline", perMinute: false },

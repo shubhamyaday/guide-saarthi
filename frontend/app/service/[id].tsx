@@ -10,6 +10,7 @@ import { durationLabel, priceLabel, serviceTypeInfo } from "@/src/format";
 import { colors, spacing } from "@/src/theme";
 import { PublicService } from "@/src/components/cards";
 import { Guard } from "@/src/components/Guard";
+import { LiveActions } from "@/src/components/LiveActions";
 import { Avatar, Badge, Button, Card, EmptyState, ErrorView, InfoRow, LoadingView, ScreenHeader, Txt, VerifiedBadge } from "@/src/components/ui";
 import { useAuth } from "@/src/auth";
 
@@ -93,11 +94,13 @@ function ServiceDetail() {
           <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]} testID="service-booking-bar">
             {["scheduled", "digital", "other"].includes(s!.service_type) && user?.role === "customer" ? (
               <Button testID="service-book-button" title={`Book · ${priceLabel(s!)}`} style={{ flex: 1 }} onPress={() => router.push(`/book/${s!.id}`)} />
+            ) : ["voice_per_min", "chat_per_min"].includes(s!.service_type) && user?.role === "customer" && s!.expert ? (
+              <LiveActions expert={s!.expert} pkg={{ id: s!.id, kind: s!.service_type === "voice_per_min" ? "voice" : "chat", title: s!.title }} />
             ) : (
               <>
                 <Ionicons name="hourglass-outline" size={20} color={colors.link} />
                 <Txt variant="body" style={{ flex: 1 }}>
-                  {user?.role === "customer" ? "Live per-minute calls and chats open in the next update." : "Only customers can book services."}
+                  Only customers can book services.
                 </Txt>
               </>
             )}

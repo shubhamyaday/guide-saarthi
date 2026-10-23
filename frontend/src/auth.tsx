@@ -6,7 +6,8 @@ import { queryClient } from "@/src/query-client";
 export type Role = "customer" | "expert" | "admin";
 export type User = {
   id: string;
-  email: string;
+  email: string | null;
+  phone?: string | null;
   role: Role;
   full_name: string;
   must_change_password: boolean;

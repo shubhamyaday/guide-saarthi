@@ -316,7 +316,7 @@ async def pack_eligibility(p: dict, user: dict) -> tuple:
         return False, "Offer has not started yet"
     if p.get("ends_at") and parse_dt(p["ends_at"]) <= now:
         return False, "Offer has ended"
-    if p["eligibility"] == "selected" and user["email"].lower() not in [e.lower() for e in p.get("eligible_emails", [])]:
+    if p["eligibility"] == "selected" and (user.get("email") or user.get("phone") or "").lower() not in [e.lower() for e in p.get("eligible_emails", [])]:
         return False, "Not eligible"
     if p["eligibility"] == "new_customers" and await db.payments.count_documents({"user_id": user["id"], "status": "paid"}):
         return False, "Only for first-time recharges"
@@ -419,7 +419,7 @@ async def create_order(body: OrderIn, u: dict = Depends(customer_dep)):
     except Exception as e:
         logger.error(f"Razorpay order create failed: {e}")
         raise HTTPException(502, "Could not start the payment. Please try again.")
-    doc = {"id": pid, "ref": ref, "user_id": u["id"], "user_email": u["email"], "client_request_id": body.client_request_id,
+    doc = {"id": pid, "ref": ref, "user_id": u["id"], "user_email": u.get("email") or u.get("phone"), "client_request_id": body.client_request_id,
            "pack_id": p["id"], "pack_name": p["name"], "pack_snapshot": p, "quote": q, "razorpay_order_id": ro["id"],
            "status": "created", "settle_state": None, "attempts": [], "created_at": now_iso(), "updated_at": now_iso()}
     await db.payments.insert_one(doc)
@@ -717,7 +717,7 @@ async def create_booking(body: BookingIn, u: dict = Depends(customer_dep)):
         slot_start, slot_end = st.isoformat(), (st + timedelta(minutes=slot_len(s))).isoformat()
     settings = await get_settings()
     bid, ref = new_id(), code("SB", 8)
-    b = {"id": bid, "ref": ref, "customer_id": u["id"], "customer_name": u.get("full_name"), "customer_email": u["email"],
+    b = {"id": bid, "ref": ref, "customer_id": u["id"], "customer_name": u.get("full_name"), "customer_email": u.get("email") or u.get("phone"),
          "client_request_id": body.client_request_id, "expert_id": s["expert_id"], "expert_name": prof.get("full_name"),
          "service_id": s["id"], "service": {k: s.get(k) for k in ["title", "service_type", "category_id", "duration_minutes", "delivery_time",
                                                                   "instructions", "availability", "price"]},
@@ -1032,7 +1032,14 @@ class AdjustIn(BaseModel):
 
 @router.post("/admin/wallet/adjust")
 async def admin_adjust(body: AdjustIn, admin: dict = Depends(admin_dep)):
-    user = await db.users.find_one({"email": body.email.lower().strip(), "role": "customer"}, {"_id": 0})
+    ident = body.email.lower().strip()
+    if "@" not in ident:
+        from server import normalize_phone
+        try:
+            ident = normalize_phone(ident)
+        except ValueError:
+            pass
+    user = await db.users.find_one({"$or": [{"email": ident}, {"phone": ident}], "role": "customer"}, {"_id": 0})
     if not user:
         raise HTTPException(404, "Customer not found")
     idem = f"adj:{admin['id']}:{body.client_request_id}"

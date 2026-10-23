@@ -70,3 +70,8 @@ Build Saarthi MVP: mobile-first multi-category expert marketplace (Astrology, Ta
 - GET /api/admin/reconciliation + /admin/reconciliation screen: 6 ledger cross-checks, all matching on test data.
 - Tests: phase5 28/28; phase3 stale "no Agora" assertions updated.
 - Pending real-world validation: two-device Agora call, Razorpay sandbox payments/webhooks (keys are LIVE), push for background ringing (not built — ringing works only while app is open).
+
+## Iteration 7 fixes (agent-tested)
+- Sheet component: keyboard-safe ScrollView (tap Save with keyboard open works) — fixes Zero Commission plan save on phones.
+- Live rates (per-minute call/chat) set in Services tab (PUT /api/expert/live-rates); voice/chat services are fixed-price packages (duration minutes or unlimited) started from the service page; ring the expert like live calls.
+- New circular logo; login note removed; sign-up/login with email OR mobile (+91 normalisation, partial unique indexes).

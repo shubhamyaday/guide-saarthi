@@ -23,8 +23,8 @@ export default function Login() {
 
   const submit = async () => {
     setError("");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim()) || !password) {
-      setError("Enter your email and password");
+    if (email.trim().length < 3 || !password) {
+      setError("Enter your email or mobile number and password");
       return;
     }
     setBusy(true);
@@ -58,7 +58,6 @@ export default function Login() {
 
         <View style={styles.card}>
           <Txt variant="title">Welcome back</Txt>
-          <Txt variant="caption">Customers, experts and admins sign in here.</Txt>
           {!!error && (
             <View style={styles.error} testID="login-error">
               <Txt variant="body" color={colors.error}>
@@ -68,11 +67,11 @@ export default function Login() {
           )}
           <Field
             testID="login-email-input"
-            label="Email"
-            placeholder="you@example.com"
+            label="Email or mobile number"
+            placeholder="you@example.com or 98XXXXXXXX"
             autoCapitalize="none"
             keyboardType="email-address"
-            autoComplete="email"
+            autoComplete="username"
             value={email}
             onChangeText={setEmail}
           />

@@ -50,7 +50,7 @@ export default function Overview() {
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Image source={require("../../assets/images/logo.png")} style={{ width: 40, height: 40 }} contentFit="contain" />
+        <Image source={require("../../assets/images/logo.png")} style={{ width: 40, height: 40, borderRadius: 20 }} contentFit="contain" />
         <View style={{ flex: 1 }}>
           <Txt variant="h2">Saarthi Admin</Txt>
           <Txt variant="caption">Control centre</Txt>

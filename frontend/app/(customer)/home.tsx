@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.divider,
   },
   brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  logo: { width: 44, height: 44 },
+  logo: { width: 44, height: 44, borderRadius: 22 },
   search: {
     flexDirection: "row",
     alignItems: "center",
