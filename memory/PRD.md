@@ -75,3 +75,8 @@ Build Saarthi MVP: mobile-first multi-category expert marketplace (Astrology, Ta
 - Sheet component: keyboard-safe ScrollView (tap Save with keyboard open works) — fixes Zero Commission plan save on phones.
 - Live rates (per-minute call/chat) set in Services tab (PUT /api/expert/live-rates); voice/chat services are fixed-price packages (duration minutes or unlimited) started from the service page; ring the expert like live calls.
 - New circular logo; login note removed; sign-up/login with email OR mobile (+91 normalisation, partial unique indexes).
+
+## Iteration 8 — Background ringing via push (agent-tested structure; device delivery needs build)
+- Emergent-managed push (backend/push.py): POST /api/register-push (auth, own user only), send_push + push_incoming fired as background task on POST /api/sessions (channel incoming-calls, sound ring.wav, action_url /session/{id}).
+- Frontend: module-scope handler + Android channels in app/_layout.tsx; src/push.tsx PushManager (tap/cold-start routing, registration on login/app open, weekly settings nudge); ringing push dismissed when ringing stops.
+- app.json: expo-notifications plugin (sounds ring.wav), googleServicesFile, POST_NOTIFICATIONS. EMERGENT_PUSH_KEY=placeholder (set at deploy).

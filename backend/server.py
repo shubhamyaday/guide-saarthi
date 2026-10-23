@@ -1141,11 +1141,13 @@ async def startup():
 from finance import router as finance_router, finance_startup  # noqa: E402
 from sessions import router as sessions_router, sessions_startup  # noqa: E402
 from growth import router as growth_router, growth_startup  # noqa: E402
+from push import router as push_router  # noqa: E402
 
 app.include_router(api)
 app.include_router(finance_router)
 app.include_router(sessions_router)
 app.include_router(growth_router)
+app.include_router(push_router)
 app.add_event_handler("startup", finance_startup)
 app.add_event_handler("startup", sessions_startup)
 app.add_event_handler("startup", growth_startup)

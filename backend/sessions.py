@@ -1,3 +1,4 @@
+import asyncio
 """Live sessions (voice via Agora RTC, paid chat), server-side billing, chat messages, Zero Commission plans, commerce admin."""
 import math
 import os
@@ -139,6 +140,8 @@ async def start_session(body: StartIn, u: dict = Depends(require_role("customer"
              "conversation_id": conv["id"], "requested_at": now_iso(), "seen": {}, "terms": {k: c[k] for k in DEFAULT_COMMERCE}}
         await db.live_sessions.insert_one(s)
     s.pop("_id", None)
+    from push import push_incoming
+    asyncio.create_task(push_incoming(dict(s)))  # ring expert's device in background/closed state
     return sview(s, "customer")
 
 

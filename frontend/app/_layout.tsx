@@ -2,7 +2,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
-import { LogBox, StyleSheet, View } from "react-native";
+import { LogBox, Platform, StyleSheet, View } from "react-native";
+import * as Notifications from "expo-notifications";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -12,9 +13,27 @@ import { queryClient } from "@/src/query-client";
 import { AuthProvider } from "@/src/auth";
 import { ToastProvider } from "@/src/toast";
 import { IncomingRinger } from "@/src/components/IncomingRinger";
+import { PushManager } from "@/src/push";
 import { colors } from "@/src/theme";
 
 LogBox.ignoreAllLogs(true);
+
+// Push: foreground display + Android channels must exist before any push arrives (module scope).
+if (Platform.OS !== "web") {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
+  });
+}
+if (Platform.OS === "android") {
+  Notifications.setNotificationChannelAsync("default", { name: "Default", importance: Notifications.AndroidImportance.MAX, sound: "default" });
+  Notifications.setNotificationChannelAsync("incoming-calls", {
+    name: "Incoming calls & chats",
+    importance: Notifications.AndroidImportance.MAX,
+    sound: "ring.wav",
+    vibrationPattern: [0, 900, 700, 900],
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  });
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -33,6 +52,7 @@ export default function RootLayout() {
                   <StatusBar style="dark" />
                   <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
                   <IncomingRinger />
+                  <PushManager />
                 </ToastProvider>
               </AuthProvider>
             </KeyboardProvider>

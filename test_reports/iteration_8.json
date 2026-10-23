@@ -1,0 +1,57 @@
+{
+  "summary": "Iter 8 — Background ringing via push notifications. New suite /app/backend/tests/test_saarthi_push.py: 6/6 PASSED (~2s). Regression /app/backend/tests/test_saarthi_iter7.py: 16/16 PASSED (~9s). Regression /app/backend/tests/test_saarthi_phase5.py: 28/28 PASSED (~74s) after restoring cust1 wallet (paid+₹1000) because the previous iter7 force-402 drain had been undone by the fresh pod. Covered end-to-end: (A) POST /api/register-push without Authorization -> 401; with wrong user_id -> 403; with the correct caller the Emergent push relay returns 401 (placeholder key) so the backend remaps it to HTTP 500 'EMERGENT_PUSH_KEY missing or invalid' — documented preview behaviour, NOT a product bug. (B) POST /api/sessions (chat and voice) still returns 200 quickly (<10s) and creates a ringing session even though push_incoming is scheduled via asyncio.create_task; expert sees it on /sessions?scope=open; customer can cancel and expert can accept/decline. (C) Backend log (/var/log/supervisor/backend.err.log) contains multiple 'push - WARNING - Push failed (non-blocking): 500: EMERGENT_PUSH_KEY missing or invalid' lines emitted by the push_incoming try/except — confirms the push failure is swallowed and never propagates to the HTTP response. (D) Frontend smoke @390x844 using the browser automation tool: (1) login screen renders cleanly with the circular Saarthi emblem and the 'Email or mobile number' field; the expo-notifications web console warning ('Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.') is INFO/benign — PushManager src/push.tsx is Platform.OS==='web' guarded so there is NO crash/red screen; 0 pageerror/console-error logs. (2) Expert guru1 login lands on /dashboard with Monetization/Calls&chats/Earnings/Payouts/Growth/Verification tiles rendered; Available-now toggle on. (3) Customer cust1 login lands on /home with the Explore/Categories/'Available now' sections and the online Pandit Ravi Sharma card. (4) Expert ringer: with expert signed in on web, POST /api/sessions as cust1 with kind=chat → within ~2s the IncomingRinger modal appears (testID=incoming-ringer, incoming-ringer-title='Incoming chat', incoming-ringer-accept, incoming-ringer-decline); customer POST /sessions/{id}/action {cancel} → modal detaches within 2s. Also observed: Platform guards in app/_layout.tsx correctly skip setNotificationHandler/channels on web; app.json includes expo-notifications plugin with sounds:['./assets/sounds/ring.wav'], android.googleServicesFile='./google-services.json' (file present at /app/frontend/google-services.json), POST_NOTIFICATIONS permission in android.permissions. Non-blocking regression: shadow* style-prop deprecation warning in RN-Web still present (open since iter_3).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/register-push", "issue": "With EMERGENT_PUSH_KEY=placeholder the relay returns 401 → backend returns 500 'EMERGENT_PUSH_KEY missing or invalid'. Expected in preview; the real key is injected at deploy time. Document in product README if not already."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Still-present RN-Web warning: 'shadow* style props are deprecated. Use boxShadow.' Reference: /app/frontend/src/components/ui.tsx (open since iter_3, non-blocking)."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saarthi_push.py",
+    "/app/test_reports/pytest/iter8_push_results.xml",
+    "/app/test_reports/pytest/iter7_rerun_results.xml",
+    "/app/test_reports/pytest/phase5_rerun_results.xml"
+  ],
+  "action_items": [
+    "(NONE/BLOCKING) Push flow is correctly wired: endpoint guard (auth+user_id check), non-blocking push_incoming via asyncio.create_task, Android channel incoming-calls with ring.wav at MAX importance, iOS UIBackgroundModes=['audio','remote-notification'], POST_NOTIFICATIONS permission, googleServicesFile present, PushManager web-guarded, IncomingRinger-based web ringer modal still functional. Nothing to fix in the push feature itself.",
+    "(LOW) Replace deprecated RN-Web shadow* style props with boxShadow in /app/frontend/src/components/ui.tsx (open since iter_3).",
+    "(LOW/DOC) Add a short README note that /api/register-push returns 500 in preview because EMERGENT_PUSH_KEY=placeholder, so main agent / humans do not treat it as a bug during preview QA."
+  ],
+  "critical_code_review_comments": [
+    "push.py:19 _client is a module-level httpx.AsyncClient; this is reused for both /register-push and /trigger. The X-Push-Key header is baked at import time from os.environ — if the deploy key is injected AFTER import (e.g., supervisor env), the client must be recreated. Confirm the Emergent push playbook that EMERGENT_PUSH_KEY is in backend/.env before uvicorn boot (it IS: present in /app/backend/.env as placeholder).",
+    "push.py:30 register_push correctly enforces body.user_id == u.id; 401 on relay is mapped to 500 (surface to UI). Consider a 503 'Push not configured' instead of 500 when key is placeholder, so UI can distinguish provider outage from product bug.",
+    "push.py:67 push_incoming wraps send_push in try/except Exception and only logs a WARNING — correct non-blocking contract. Verified by backend logs containing 'Push failed (non-blocking): 500: EMERGENT_PUSH_KEY missing or invalid'.",
+    "sessions.py:143 asyncio.create_task(push_incoming(dict(s))) — ensures response returns before push I/O; passing dict(s) avoids a race on Motor's cursor-held s. Correct.",
+    "_layout.tsx:22 setNotificationHandler is Platform.OS!='web' guarded; _layout.tsx:27 Android channel setup only on android. Correct — prevents web crash.",
+    "_layout.tsx:29 incoming-calls channel importance=MAX, sound='ring.wav', vibrationPattern defined, lockscreenVisibility=PUBLIC — matches the SuprSend playbook for high-priority ringing.",
+    "push.tsx:19 PushManager early-returns on Platform.OS==='web' for all listener/registration effects; no API call on web. Verified: 0 /api/register-push calls from web preview and 0 console errors.",
+    "push.tsx:44 getDevicePushTokenAsync is called instead of getExpoPushTokenAsync — correct because the SuprSend relay expects native FCM/APNs device tokens, not Expo tokens.",
+    "IncomingRinger.tsx:40 setAudioModeAsync({playsInSilentMode:true}) best-effort chain; useAudioPlayer(RING) + loop/seek/play on ringing; Vibration.vibrate guarded by Platform.OS!=='web' — correct.",
+    "app.json: expo-notifications plugin with sounds:['./assets/sounds/ring.wav'] (asset present), android.googleServicesFile='./google-services.json' (file present at /app/frontend/google-services.json), android.permissions includes POST_NOTIFICATIONS, iOS UIBackgroundModes=['audio','remote-notification'] — matches playbook.",
+    "server.py current_user_any dependency is used so both expert and customer can register their own device — correct."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_saarthi_push.py (NEW — 6 tests, 2 classes: TestRegisterPush, TestSessionsPushNonBlocking)",
+    "/app/test_reports/pytest/iter8_push_results.xml (new)",
+    "/app/test_reports/pytest/iter7_rerun_results.xml (new — 16/16)",
+    "/app/test_reports/pytest/phase5_rerun_results.xml (regenerated — 28/28)",
+    "/app/test_reports/iteration_8.json (new)"
+  ],
+  "success_rate": {
+    "backend": "iter8 push: 6/6 (100%); iter7 regression: 16/16 (100%); phase5 regression: 28/28 (100%)",
+    "frontend": "100% — login/home/expert-dashboard render on web preview with 0 console errors and no PushManager/notifications crash; IncomingRinger modal appears on expert web within ~2s of the customer POST /api/sessions and detaches on customer cancel"
+  },
+  "seed_data_creation": "Re-credited cust1 wallet via /api/admin/wallet/adjust (paid +₹1000, reason='Restore after iter8 push run'). Current cust1 balance: paid=100000, promo=2000 (same baseline iter7 established). No new test users or plans created. Session docs created during the push non-blocking tests were all cancelled/declined so charge=0 — no revenue impact.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run iter8 push only: `cd /app && python -m pytest backend/tests/test_saarthi_push.py -v -o addopts='' -p no:xdist`. Takes ~2s. Real push delivery can only be verified on a device build after deploy; in preview just verify the 401/403/500 contract and the non-blocking warning in /var/log/supervisor/backend.err.log. If phase5 TestRinging fails with 402, re-credit cust1 wallet via admin wallet adjust (paid +₹1000) — iter7's force-402 drain is not reversed automatically. Phase3 still has stale assertions (voice rate 2500 paise vs current 2000 paise, Agora 503 vs current configured) — ignore unless explicitly asked. The expo-notifications web console warning on page load is INFO (handler no-op) — not an error.",
+  "rca_of_issue": "No bug detected in this iteration. The feature is correctly implemented: (1) POST /api/sessions schedules push_incoming via asyncio.create_task so the response returns before the push I/O; push_incoming wraps send_push in try/except and only logs 'Push failed (non-blocking)' — verified in backend logs. (2) /api/register-push mapping of relay 401 -> HTTP 500 is intentional and matches the preview-mode behaviour described in the review request; in production the Emergent push key is injected at deploy time and the endpoint will return 201. (3) The expo-notifications web warning on first paint comes from the module-level setNotificationHandler/channel calls — the Platform.OS!='web' guard at _layout.tsx:22 correctly skips the handler; the Android-only block at _layout.tsx:27 is also skipped on web. The remaining warning ('Listening to push token changes is not yet fully supported on web') comes from a built-in expo-notifications import side-effect and is harmless. (4) Device-level ringing (locked screen, background sound) cannot be exercised on the Expo web preview — must be validated post-deploy on a native Android/iOS build; the frontend wiring (channel importance=MAX, ring.wav sound, vibration pattern, POST_NOTIFICATIONS permission, googleServicesFile, UIBackgroundModes) is all present and correct."
+}

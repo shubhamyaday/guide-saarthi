@@ -3,6 +3,7 @@ import { Modal, Platform, StyleSheet, Vibration, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "expo-router";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
+import * as Notifications from "expo-notifications";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 
 import { api } from "@/src/api";
@@ -47,7 +48,10 @@ export function IncomingRinger() {
       if (Platform.OS !== "web") Vibration.vibrate([0, 900, 700], true);
     } else {
       player.pause();
-      if (Platform.OS !== "web") Vibration.cancel();
+      if (Platform.OS !== "web") {
+        Vibration.cancel();
+        Notifications.dismissAllNotificationsAsync().catch(() => {}); // clear the ringing push once accepted/cancelled
+      }
     }
     return () => {
       if (Platform.OS !== "web") Vibration.cancel();

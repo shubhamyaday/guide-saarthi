@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "538846431135",
+    "project_id": "saarthi-app-f4351",
+    "storage_bucket": "saarthi-app-f4351.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:538846431135:android:c3ea19e7d762f93580dfaa",
+        "android_client_info": {
+          "package_name": "com.emergent.guidesaarthi.rj9axa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDY-oggfMuwDxjaFNLl2j3byNTJKA9AoPA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
