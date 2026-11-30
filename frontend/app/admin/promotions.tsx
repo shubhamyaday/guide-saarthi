@@ -58,7 +58,7 @@ export default function Promotions() {
   return (
     <View style={styles.root}>
       <ScreenHeader title="Promotions" subtitle="Visibility products & campaigns" right={<Button testID="promo-new" title="New" small icon="add" onPress={() => setEdit({ name: "", description: "", kind: "boost", price: "99", tax_percent: "18", duration_days: "7", placement: "category_sponsored", eligible_categories: [], inventory: "10", position_start: "1", require_verified: false, min_profile_items: "4", refund_terms: "Refundable in full if cancelled before the campaign starts. No refund once a campaign is active.", active: true })} />} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={camps.isRefetching} onRefresh={() => (camps.refetch(), prods.refetch())} tintColor={colors.link} />}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={camps.isRefetching} onRefresh={() => void (camps.refetch(), prods.refetch())} tintColor={colors.link} />}>
         <Txt variant="caption">Paid placements always show a “Sponsored” label (not configurable). They never bypass expert approval or suspension and never change organic ranking.</Txt>
         {prods.isLoading ? <LoadingView /> : (prods.data ?? []).map((p) => (
           <Card key={p.id} testID={`admin-promo-${p.id}`}>

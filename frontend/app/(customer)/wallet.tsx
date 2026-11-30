@@ -37,7 +37,10 @@ export default function Wallet() {
     }
   };
 
-  const refresh = () => (w.refetch(), packs.refetch());
+  const refresh = () => {
+    w.refetch();
+    packs.refetch();
+  };
   const ledger = (w.data?.ledger ?? []).filter((e: any) => filter === "all" || e.fund === filter);
   const offers = (packs.data ?? []).filter((p) => p.offer_type === "one_time");
   const regular = (packs.data ?? []).filter((p) => p.offer_type !== "one_time");

@@ -63,7 +63,7 @@ export default function HomeScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: bottomChrome + spacing.xl, gap: spacing.xl }}
-          refreshControl={<RefreshControl tintColor={colors.link} refreshing={q.isRefetching} onRefresh={() => q.refetch()} />}
+          refreshControl={<RefreshControl tintColor={colors.link} refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}
         >
           {q.data!.banners.length > 0 ? (
             <View style={{ marginTop: spacing.lg }}>

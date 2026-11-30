@@ -193,7 +193,7 @@ function SessionScreen() {
         inverted
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
-        ListFooterComponent={ended ? receipt : null}
+        ListFooterComponent={ended && receipt ? receipt : undefined}
         renderItem={({ item: m }) => {
           const mine = m.sender_id === user?.id;
           return (

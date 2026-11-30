@@ -61,7 +61,7 @@ export default function AdminLedger() {
                 <Txt variant="h3">{q.data.wallet.email}</Txt>
                 <Txt variant="body">Derived balance {formatPaise(q.data.wallet.total)} · Paid {formatPaise(q.data.wallet.paid)} · Cashback {formatPaise(q.data.wallet.promo)}</Txt>
               </Card>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={<EmptyState icon="list-outline" title="No ledger entries" />}
           renderItem={({ item }) => <LedgerRow e={item} showUser />}

@@ -56,7 +56,7 @@ function Payouts() {
       <ScreenHeader title="Payouts" subtitle="Weekly manual settlements" />
       {!d ? <LoadingView /> : (
         <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
-          refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} tintColor={colors.link} />}>
+          refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.link} />}>
           <Card testID="payout-summary">
             <View style={styles.grid}>
               <Stat testID="po-net" label="Total net earnings" value={d.summary.net} />

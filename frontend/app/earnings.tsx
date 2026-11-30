@@ -22,7 +22,7 @@ function Earnings() {
     <View style={styles.root}>
       <ScreenHeader title="Earnings" subtitle="Transparent breakdown from your transactions" />
       {!d ? <LoadingView /> : (
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} tintColor={colors.link} />}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.link} />}>
           <Card testID="earnings-summary">
             <View style={styles.grid}>
               <Stat testID="earn-gross" label="Gross service amount" value={d.summary.gross} />

@@ -84,3 +84,6 @@ Build Saarthi MVP: mobile-first multi-category expert marketplace (Astrology, Ta
 ## Iteration 9 — Session ratings (agent-tested 22/22)
 - backend/reviews.py: customers review ended paid sessions (call/chat/package), one per session, rating 1–5 + comment; expert rating_avg/count; public reviews list (masked names); admin hide/restore with reason + audit. Rating (≥3 reviews) is an organic ranking signal.
 - Frontend: review form on session receipt, Reviews tab + rating on expert profile, ★ on expert cards, /admin/reviews moderation.
+
+## Iteration 10 — Expo SDK 58 upgrade (agent-tested)
+- expo 58.0.17, RN 0.88.0, React 19.3, expo-router 58; expo-asset added; expo-doctor 20/20; strict TS API fixes; native-tabs import updated.

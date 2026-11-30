@@ -71,7 +71,7 @@ export default function Dashboard() {
       ) : (
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: bottomChrome + spacing.xl }]}
-          refreshControl={<RefreshControl tintColor={colors.link} refreshing={prof.isRefetching} onRefresh={() => (prof.refetch(), svcs.refetch())} />}
+          refreshControl={<RefreshControl tintColor={colors.link} refreshing={prof.isRefetching} onRefresh={() => void (prof.refetch(), svcs.refetch())} />}
         >
           <Card style={styles.row}>
             <Avatar uri={mediaUrl(p.photo_url, true)} name={p.full_name} size={64} />

@@ -32,7 +32,7 @@ export default function Reconciliation() {
     <View style={styles.root}>
       <ScreenHeader title="Reconciliation" subtitle={d ? `Generated ${formatIST(d.generated_at)}` : undefined} />
       {!d ? <LoadingView /> : (
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} tintColor={colors.link} />}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.link} />}>
           <Card testID="recon-checks">
             <Txt variant="h3">Ledger checks</Txt>
             {d.checks.map((c: any) => (

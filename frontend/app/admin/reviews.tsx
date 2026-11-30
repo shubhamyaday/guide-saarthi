@@ -30,7 +30,7 @@ export default function AdminReviews() {
     <View style={styles.root}>
       <ScreenHeader title="Reviews" subtitle="Moderate customer reviews" />
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
-        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => list.refetch()} tintColor={colors.link} />}>
+        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.link} />}>
         <Field testID="admin-review-search" placeholder="Search expert, session ref or text" value={q} onChangeText={setQ} />
         {!list.data ? <LoadingView /> : list.data.length === 0 ? <Txt variant="caption">No reviews yet.</Txt> : list.data.map((r) => (
           <Card key={r.id} testID={`admin-review-${r.id}`}>

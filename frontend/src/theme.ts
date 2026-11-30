@@ -1,7 +1,7 @@
 // Design tokens for Saarthi. Dark only (midnight indigo + celestial gold).
 // Keys match the "color" block of /app/design_guidelines.json.
 import { useMemo } from "react";
-import { Appearance, StyleSheet } from "react-native";
+import { Appearance, ImageStyle, StyleSheet, TextStyle, ViewStyle } from "react-native";
 
 export type ColorScheme = "light" | "dark";
 
@@ -74,8 +74,10 @@ export const fonts = {
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, "2xl": 32, "3xl": 48 };
 export const radius = { sm: 6, md: 12, lg: 20, pill: 999 };
 
-export function makeStyles<T extends StyleSheet.NamedStyles<T> | StyleSheet.NamedStyles<any>>(
-  factory: (colors: ThemeColors) => T & StyleSheet.NamedStyles<any>,
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
+
+export function makeStyles<T extends NamedStyles<T>>(
+  factory: (colors: ThemeColors) => T & NamedStyles<any>,
 ): () => T {
   return function useStyles(): T {
     const { colors: c } = useTheme();

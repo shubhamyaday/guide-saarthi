@@ -21,7 +21,7 @@ export default function Verifications() {
       <ChipRow style={{ paddingVertical: spacing.sm }}>
         {["submitted", "needs_info", "approved", "rejected", "revoked", ""].map((s) => <Chip key={s || "all"} testID={`verif-filter-${s || "all"}`} label={s ? V_STATUS[s].label : "All"} selected={status === s} onPress={() => setStatus(s)} />)}
       </ChipRow>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} tintColor={colors.link} />}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.link} />}>
         {q.isLoading ? <LoadingView /> : (q.data ?? []).length === 0 ? <EmptyState testID="verif-empty" icon="shield-checkmark-outline" title="Nothing to review" /> : (q.data ?? []).map((v) => (
           <Pressable key={v.expert_id} testID={`verif-row-${v.expert_id}`} onPress={() => router.push(`/admin/verification/${v.expert_id}`)}>
             <Card style={styles.row}>

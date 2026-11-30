@@ -39,7 +39,7 @@ export default function SupportCases() {
       <ScreenHeader title="Support & disputes" subtitle="Cases, reports, internal notes"
         right={<Button testID="case-new" title="New" small icon="add" onPress={() => setForm({ subject: "", description: "", category: "dispute", priority: "normal", user_email: "", related_ref: "" })} />} />
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
-        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => list.refetch()} tintColor={colors.link} />}>
+        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.link} />}>
         <Field testID="case-search" placeholder="Search case ref, subject, email or related ref" value={q} onChangeText={setQ} />
         <ChipRow>{["open", "in_progress", "resolved", "closed", ""].map((s) => <Chip key={s || "all"} testID={`case-filter-${s || "all"}`} label={s ? s.replace("_", " ") : "All"} selected={status === s} onPress={() => setStatus(s)} />)}</ChipRow>
         {form && (

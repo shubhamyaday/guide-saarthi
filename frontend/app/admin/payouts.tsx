@@ -60,7 +60,7 @@ export default function AdminPayouts() {
     <View style={styles.root}>
       <ScreenHeader title="Payout management" subtitle="Weekly manual settlement queue" />
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
-        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => list.refetch()} tintColor={colors.link} />}>
+        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.link} />}>
         <Txt variant="caption">Transfers are made manually outside Saarthi; record the bank/UPI reference here. No automated bank transfers exist.</Txt>
         <Field testID="payout-search" placeholder="Search payout ref, expert or transfer ref" value={q} onChangeText={setQ} />
         <View style={styles.row}>

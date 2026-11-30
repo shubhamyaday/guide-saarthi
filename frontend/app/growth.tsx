@@ -62,7 +62,7 @@ function Growth() {
     <View style={styles.root}>
       <ScreenHeader title="Growth & visibility" subtitle="Sponsored placements" />
       {!d ? <LoadingView /> : (
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} tintColor={colors.link} />}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.link} />}>
           <Card testID="growth-disclosure">
             <Badge label={d.sponsored_label} tone="gold" icon="megaphone-outline" />
             <Txt variant="body">{d.disclosure}</Txt>

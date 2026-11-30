@@ -73,7 +73,7 @@ export default function Services() {
           testID="services-list"
           data={list}
           keyExtractor={(s) => s.id}
-          ListHeaderComponent={approved ? <View style={{ marginBottom: spacing.md }}><LiveRatesCard /></View> : null}
+          ListHeaderComponent={approved ? <View style={{ marginBottom: spacing.md }}><LiveRatesCard /></View> : undefined}
           contentContainerStyle={[styles.list, { paddingBottom: bottomChrome + 96 }]}
           ListEmptyComponent={
             <EmptyState

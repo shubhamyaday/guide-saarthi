@@ -48,7 +48,7 @@ export function BookingList({ title, bottom, showCustomer, search, header }: { t
           data={q.data}
           keyExtractor={(b) => b.id}
           keyboardShouldPersistTaps="handled"
-          onRefresh={() => q.refetch()}
+          onRefresh={() => void q.refetch()}
           refreshing={q.isRefetching}
           contentContainerStyle={[styles.list, { paddingBottom: bottom + spacing.xl }]}
           ListEmptyComponent={<EmptyState testID="bookings-empty" icon="calendar-outline" title="No bookings" message={status ? "Nothing with this status." : "Bookings will appear here."} />}

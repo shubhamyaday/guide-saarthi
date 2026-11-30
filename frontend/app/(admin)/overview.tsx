@@ -72,7 +72,7 @@ export default function Overview() {
       ) : (
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: bottomChrome + spacing.xl }]}
-          refreshControl={<RefreshControl tintColor={colors.link} refreshing={sum.isRefetching} onRefresh={() => (sum.refetch(), pending.refetch())} />}
+          refreshControl={<RefreshControl tintColor={colors.link} refreshing={sum.isRefetching} onRefresh={() => void (sum.refetch(), pending.refetch())} />}
         >
           <View style={styles.grid}>
             <Kpi testID="kpi-customers" label="Customers" value={s.customers} icon="person-outline" onPress={() => router.push("/admin/customers")} />
